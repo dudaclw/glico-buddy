@@ -92,38 +92,53 @@ export type Database = {
       profiles: {
         Row: {
           birth_date: string | null
+          consent_at: string | null
           created_at: string
           diabetes_type: string | null
           farm_name: string | null
+          health_prompt: Json | null
+          health_record: Json | null
           id: string
           name: string | null
+          onboarded_at: string | null
           reminders: boolean
           target_max: number
           target_min: number
+          treatment: string | null
           updated_at: string
         }
         Insert: {
           birth_date?: string | null
+          consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null
           farm_name?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
           id: string
           name?: string | null
+          onboarded_at?: string | null
           reminders?: boolean
           target_max?: number
           target_min?: number
+          treatment?: string | null
           updated_at?: string
         }
         Update: {
           birth_date?: string | null
+          consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null
           farm_name?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
           id?: string
           name?: string | null
+          onboarded_at?: string | null
           reminders?: boolean
           target_max?: number
           target_min?: number
+          treatment?: string | null
           updated_at?: string
         }
         Relationships: []

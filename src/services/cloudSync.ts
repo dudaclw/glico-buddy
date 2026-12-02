@@ -11,6 +11,7 @@ import {
   MEASUREMENTS_CHANGED_EVENT,
   STORAGE_KEY as MEASUREMENTS_KEY,
 } from "@/services/measurements";
+import { hasHealthData } from "@/services/healthRecord";
 import { getUserProfile, PROFILE_CHANGED_EVENT, PROFILE_STORAGE_KEY } from "@/services/profile";
 import {
   REWARDED_SLOTS_STORAGE_KEY,
@@ -168,6 +169,16 @@ async function pushProfile(userId: string) {
     target_min: profile.targetMin,
     target_max: profile.targetMax,
     reminders: profile.reminders,
+    birth_date: profile.birthDate ?? null,
+    treatment: profile.treatment ?? null,
+    consent_at: profile.consentAt ?? null,
+    onboarded_at: profile.onboardedAt ?? null,
+    // Ficha vazia vai como null, para "apagar ficha" limpar também a nuvem.
+    health_record:
+      hasHealthData(profile.healthRecord) || profile.healthRecord.seenBlocks.length
+        ? (profile.healthRecord as unknown as Json)
+        : null,
+    health_prompt: profile.healthPrompt as unknown as Json,
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
@@ -241,8 +252,8 @@ async function pull(userId: string, mergeLocal: boolean) {
   const remoteMeasurements = (measurementsResult.data ?? []).map(fromRow);
   const remoteGame = gameResult.data?.state as Record<string, unknown> | undefined;
   const remoteProfile = profileResult.data;
-  // farm_name só fica preenchido depois do primeiro envio do app.
-  const remoteProfileUsed = Boolean(remoteProfile?.farm_name);
+  // farm_name só fica preenchido depois do primeiro envio do app; consent_at, depois da entrada.
+  const remoteProfileUsed = Boolean(remoteProfile?.farm_name || remoteProfile?.consent_at);
 
   let measurements = remoteMeasurements;
   if (mergeLocal) {
@@ -268,6 +279,12 @@ async function pull(userId: string, mergeLocal: boolean) {
         targetMin: remoteProfile.target_min,
         targetMax: remoteProfile.target_max,
         reminders: remoteProfile.reminders,
+        birthDate: remoteProfile.birth_date ?? undefined,
+        treatment: remoteProfile.treatment ?? undefined,
+        consentAt: remoteProfile.consent_at ?? undefined,
+        onboardedAt: remoteProfile.onboarded_at ?? undefined,
+        healthRecord: remoteProfile.health_record ?? undefined,
+        healthPrompt: remoteProfile.health_prompt ?? undefined,
       }),
     );
   } else {

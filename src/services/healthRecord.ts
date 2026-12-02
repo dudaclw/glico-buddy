@@ -33,7 +33,12 @@ export const CONDITION_LABELS = {
 } as const;
 export type Condition = keyof typeof CONDITION_LABELS;
 
-export const CGM_LABELS = { none: "Não", libre: "FreeStyle Libre", dexcom: "Dexcom", other: "Outro" } as const;
+export const CGM_LABELS = {
+  none: "Não",
+  libre: "FreeStyle Libre",
+  dexcom: "Dexcom",
+  other: "Outro",
+} as const;
 export type Cgm = keyof typeof CGM_LABELS;
 
 export const HYPO_COUNT_LABELS = {
@@ -102,9 +107,14 @@ function listOf<T extends string>(value: unknown, labels: Record<T, string>) {
 export function normalizeHealthRecord(value: unknown, now = new Date()): HealthRecord {
   const item = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const year = typeof item.diagnosisYear === "number" ? item.diagnosisYear : NaN;
-  const month = typeof item.hba1cMonth === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(item.hba1cMonth);
+  const month =
+    typeof item.hba1cMonth === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(item.hba1cMonth);
   const blocks = Array.isArray(item.seenBlocks)
-    ? [...new Set(item.seenBlocks.filter((b): b is HealthBlock => HEALTH_BLOCKS.includes(b as HealthBlock)))]
+    ? [
+        ...new Set(
+          item.seenBlocks.filter((b): b is HealthBlock => HEALTH_BLOCKS.includes(b as HealthBlock)),
+        ),
+      ]
     : [];
   const record: HealthRecord = {
     diagnosisYear:
@@ -175,7 +185,7 @@ export function healthRecordPdfLines(record: HealthRecord): string[] {
   if (record.doctorName) lines.push(`Médico(a): ${record.doctorName}`);
   if (record.insulins) lines.push(`Insulinas: ${record.insulins}`);
   if (record.otherMeds?.length || record.otherMedsNote) {
-    const meds = (record.otherMeds ?? [])
+    const meds: string[] = (record.otherMeds ?? [])
       .filter((med) => med !== "outro")
       .map((med) => OTHER_MED_LABELS[med].split(" (")[0]);
     if (record.otherMedsNote) meds.push(record.otherMedsNote);
@@ -201,7 +211,7 @@ export function healthRecordPdfLines(record: HealthRecord): string[] {
   if (record.hypoSymptoms)
     lines.push(`Percebe sintomas de hipo: ${HYPO_SYMPTOMS_LABELS[record.hypoSymptoms]}`);
   if (record.conditions?.length || record.conditionsNote) {
-    const items = (record.conditions ?? []).map((c) => CONDITION_LABELS[c]);
+    const items: string[] = (record.conditions ?? []).map((c) => CONDITION_LABELS[c]);
     if (record.conditionsNote) items.push(record.conditionsNote);
     lines.push(`Outras condições: ${items.join(", ")}`);
   }

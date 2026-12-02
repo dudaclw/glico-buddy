@@ -1,4 +1,11 @@
 import { TARGET_MAX, TARGET_MIN } from "@/types/measurement";
+import {
+  normalizeHealthRecord,
+  TREATMENT_LABELS,
+  type HealthPrompt,
+  type HealthRecord,
+  type Treatment,
+} from "@/services/healthRecord";
 
 export const PROFILE_STORAGE_KEY = "glicotrack_profile";
 export const PROFILE_CHANGED_EVENT = "glicotrack_profile_changed";
@@ -13,6 +20,12 @@ export type UserProfile = {
   targetMin: number;
   targetMax: number;
   reminders: boolean;
+  birthDate?: string; // YYYY-MM-DD
+  treatment?: Treatment;
+  consentAt?: string;
+  onboardedAt?: string;
+  healthRecord: HealthRecord;
+  healthPrompt: HealthPrompt;
 };
 
 export const DEFAULT_FARM_NAME = "Minha Fazenda";
@@ -28,6 +41,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   targetMin: TARGET_MIN,
   targetMax: TARGET_MAX,
   reminders: true,
+  healthRecord: { seenBlocks: [] },
+  healthPrompt: { dismissals: 0 },
 };
 
 function canUseStorage() {
@@ -51,6 +66,31 @@ export function areValidTargets(min: number, max: number) {
   return toTarget(min) !== null && toTarget(max) !== null && min < max;
 }
 
+function isoDate(value: unknown) {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : undefined;
+}
+
+function birthDate(value: unknown) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime()) || date > new Date() || date.getFullYear() < 1900)
+    return undefined;
+  return value;
+}
+
+function healthPrompt(value: unknown): HealthPrompt {
+  const item = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const dismissals =
+    Number.isInteger(item.dismissals) && (item.dismissals as number) >= 0
+      ? Math.min(item.dismissals as number, 99)
+      : 0;
+  const lastShown =
+    typeof item.lastShown === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.lastShown)
+      ? item.lastShown
+      : undefined;
+  return lastShown ? { dismissals, lastShown } : { dismissals };
+}
+
 function normalizeProfile(value: unknown): UserProfile {
   if (!value || typeof value !== "object") return { ...DEFAULT_PROFILE };
 
@@ -72,6 +112,15 @@ function normalizeProfile(value: unknown): UserProfile {
     targetMin: targetsOk ? targetMin : DEFAULT_PROFILE.targetMin,
     targetMax: targetsOk ? targetMax : DEFAULT_PROFILE.targetMax,
     reminders: typeof item.reminders === "boolean" ? item.reminders : DEFAULT_PROFILE.reminders,
+    birthDate: birthDate(item.birthDate),
+    treatment:
+      typeof item.treatment === "string" && item.treatment in TREATMENT_LABELS
+        ? (item.treatment as Treatment)
+        : undefined,
+    consentAt: isoDate(item.consentAt),
+    onboardedAt: isoDate(item.onboardedAt),
+    healthRecord: normalizeHealthRecord(item.healthRecord),
+    healthPrompt: healthPrompt(item.healthPrompt),
   };
 }
 
