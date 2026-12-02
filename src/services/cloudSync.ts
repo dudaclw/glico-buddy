@@ -12,6 +12,12 @@ import {
   STORAGE_KEY as MEASUREMENTS_KEY,
 } from "@/services/measurements";
 import { hasHealthData } from "@/services/healthRecord";
+import {
+  parsePending,
+  pushableSections,
+  serializePending,
+  type Section,
+} from "@/services/syncPending";
 import { getUserProfile, PROFILE_CHANGED_EVENT, PROFILE_STORAGE_KEY } from "@/services/profile";
 import {
   REWARDED_SLOTS_STORAGE_KEY,
@@ -45,8 +51,6 @@ const GAME_EVENTS = [
 ];
 const ALL_EVENTS = [MEASUREMENTS_CHANGED_EVENT, PROFILE_CHANGED_EVENT, ...GAME_EVENTS];
 const LOCAL_DATA_KEYS = [MEASUREMENTS_KEY, PROFILE_STORAGE_KEY, ...GAME_KEYS];
-
-type Section = "measurements" | "profile" | "game";
 
 let currentUserId: string | null = null;
 let applyingRemote = false;
@@ -199,7 +203,9 @@ async function pushGame(userId: string) {
 async function pushDirty() {
   const userId = currentUserId;
   if (!userId || dirty.size === 0) return;
-  const sections = [...dirty];
+  // Sem consentimento, fica tudo guardado no aparelho e sobe depois do aceite.
+  const sections = pushableSections([...dirty], Boolean(getUserProfile().consentAt));
+  if (sections.length === 0) return;
   dirty.clear();
 
   try {
@@ -207,6 +213,7 @@ async function pushDirty() {
     if (sections.includes("profile")) await pushProfile(userId);
     if (sections.includes("game")) await pushGame(userId);
     if (dirty.size === 0) localStorage.removeItem(PENDING_KEY);
+    else localStorage.setItem(PENDING_KEY, serializePending(dirty));
   } catch (error) {
     // Mantém marcado para tentar de novo na próxima mudança ou quando a rede voltar.
     sections.forEach((section) => dirty.add(section));
@@ -223,7 +230,7 @@ export function flushSync() {
 function markDirty(section: Section) {
   if (applyingRemote || !currentUserId) return;
   dirty.add(section);
-  localStorage.setItem(PENDING_KEY, "1");
+  localStorage.setItem(PENDING_KEY, serializePending(dirty));
   clearTimeout(pushTimer);
   pushTimer = setTimeout(flushSync, PUSH_DELAY_MS);
 }
@@ -336,8 +343,10 @@ export async function startSync(userId: string) {
   try {
     // Mudanças deste aparelho que não chegaram a subir vão primeiro, para o download
     // não apagá-las.
-    if (owner === userId && localStorage.getItem(PENDING_KEY)) {
-      dirty.add("measurements").add("profile").add("game");
+    // Só o que mudou aqui: reenviar o perfil antigo apagaria a ficha feita em outro aparelho.
+    const pending = owner === userId ? parsePending(localStorage.getItem(PENDING_KEY)) : [];
+    if (pending.length) {
+      pending.forEach((section) => dirty.add(section));
       await flushSync();
       // Sem rede: fica com o que está no aparelho e tenta subir depois.
       if (dirty.size > 0) return;

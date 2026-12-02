@@ -3,6 +3,7 @@ import { ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CozyCard, PixelMascot } from "@/components/cozy";
 import { GhostButton, PrimaryButton } from "@/components/formBits";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useProfile } from "@/hooks/useProfile";
 import { localDateKey, shouldShowHealthPrompt } from "@/services/healthRecord";
 
@@ -39,6 +40,18 @@ export function HealthPrompt() {
 
   if (mode === "none") return null;
 
+  // "Agora não", Esc, clique fora ou o X: conta como recusa e vira o cartão discreto.
+  const dismiss = () => {
+    setProfile({
+      ...profile,
+      healthPrompt: {
+        ...profile.healthPrompt,
+        dismissals: profile.healthPrompt.dismissals + 1,
+      },
+    });
+    setMode("card");
+  };
+
   if (mode === "card") {
     return (
       <Link to="/app/health" className="block">
@@ -57,42 +70,25 @@ export function HealthPrompt() {
     );
   }
 
+  // Radix cuida do foco, do Esc e de travar o conteúdo atrás.
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="health-prompt-title"
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4"
-    >
-      <CozyCard className="w-full max-w-md space-y-4 text-center">
-        <div className="flex justify-center">
-          <PixelMascot />
+    <Dialog open onOpenChange={(open) => !open && dismiss()}>
+      <DialogContent className="max-w-[calc(100%-2rem)] rounded-[1.25rem] border-border bg-card sm:max-w-md">
+        <div className="space-y-4 text-center">
+          <div className="flex justify-center">
+            <PixelMascot />
+          </div>
+          <DialogTitle className="text-2xl font-black">Que tal completar sua ficha?</DialogTitle>
+          <DialogDescription className="text-sm font-bold text-muted-foreground">
+            Agora que você já conhece a fazenda, que tal completar sua ficha de saúde? Leva uns 3
+            minutos e deixa seu relatório pro médico completo.
+          </DialogDescription>
+          <PrimaryButton onClick={() => void navigate({ to: "/app/health" })}>
+            Completar agora
+          </PrimaryButton>
+          <GhostButton onClick={dismiss}>Agora não</GhostButton>
         </div>
-        <h2 id="health-prompt-title" className="text-2xl font-black">
-          Que tal completar sua ficha?
-        </h2>
-        <p className="text-sm font-bold text-muted-foreground">
-          Agora que você já conhece a fazenda, que tal completar sua ficha de saúde? Leva uns 3
-          minutos e deixa seu relatório pro médico completo.
-        </p>
-        <PrimaryButton onClick={() => void navigate({ to: "/app/health" })}>
-          Completar agora
-        </PrimaryButton>
-        <GhostButton
-          onClick={() => {
-            setProfile({
-              ...profile,
-              healthPrompt: {
-                ...profile.healthPrompt,
-                dismissals: profile.healthPrompt.dismissals + 1,
-              },
-            });
-            setMode("card");
-          }}
-        >
-          Agora não
-        </GhostButton>
-      </CozyCard>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
