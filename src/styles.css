@@ -42,47 +42,49 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --font-display: "Manrope", "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  /* Títulos de destaque (onboarding e perfil). */
+  --font-brand: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 :root {
   color-scheme: only light;
   --radius: 1rem;
-  --app-body-bg: #fbf6ef;
-  --app-foreground: #0b1f3a;
+  --app-body-bg: #fbf7f1;
+  --app-foreground: #12203f;
   --app-sky: #ffe4cc;
-  --app-input-bg: #fffdf9;
-  --app-input-border: #eadfd1;
-  --app-input-focus: #0866e8;
+  --app-input-bg: #ffffff;
+  --app-input-border: #e1d8ca;
+  --app-input-focus: #2453d6;
   --app-shadow: 0 1px 2px rgba(120, 82, 40, 0.05), 0 8px 24px rgba(120, 82, 40, 0.07);
-  --background: #fbf6ef;
-  --foreground: #0b1f3a;
-  --card: #fffdf9;
-  --card-foreground: #0b1f3a;
-  --popover: #fffdf9;
-  --popover-foreground: #0b1f3a;
-  --primary: #0866e8;
+  --background: #fbf7f1;
+  --foreground: #12203f;
+  --card: #ffffff;
+  --card-foreground: #12203f;
+  --popover: #ffffff;
+  --popover-foreground: #12203f;
+  --primary: #2453d6;
   --primary-foreground: #ffffff;
-  --primary-glow: #55c5f2;
-  --secondary: #e6f2fb;
-  --secondary-foreground: #0b5c85;
-  --muted: #f5ede3;
-  --muted-foreground: #6b6470;
+  --primary-glow: #4c7df5;
+  --secondary: #e8eeff;
+  --secondary-foreground: #1a3fa8;
+  --muted: #f3eee6;
+  --muted-foreground: #5b6478;
   --accent: #55c5f2;
   --accent-foreground: #073b8c;
-  --success: #e4f4e8;
-  --success-foreground: #12704a;
-  --warning: #ffe4c4;
-  --warning-foreground: #8a4b12;
-  --destructive: #d6453d;
+  --success: #e3f4e8;
+  --success-foreground: #1d6b3a;
+  --warning: #fcebd5;
+  --warning-foreground: #8a4a06;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --hero: #073b8c;
+  --hero: #1f3e9c;
   --hero-foreground: #ffffff;
-  --border: #efe5d8;
-  --input: #fffdf9;
-  --ring: #0866e8;
-  --chart-1: #0866e8;
+  --border: #efe7db;
+  --input: #ffffff;
+  --ring: #2453d6;
+  --chart-1: #2453d6;
   --chart-2: #55c5f2;
   --chart-3: #073b8c;
   --chart-4: #f2994a;
@@ -309,4 +311,159 @@ textarea::placeholder {
 
 .animate-grow-pop {
   animation: grow-pop 0.42s ease-out;
+}
+
+/* Onboarding e perfil: fundo de oceano, vidro e entradas animadas. */
+.bg-ocean {
+  background: linear-gradient(180deg, #06123a 0%, #0e2a86 48%, #1f56d6 100%);
+}
+
+.bg-ocean-tide {
+  background-size: 100% 170%;
+  animation: tide 9s ease-in-out infinite alternate;
+}
+
+@keyframes tide {
+  to {
+    background-position: 0 100%;
+  }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.bg-cta {
+  background: linear-gradient(135deg, #2453d6, #4c7df5);
+  box-shadow: 0 10px 24px rgba(36, 83, 214, 0.32);
+}
+
+.ocean-ray {
+  position: absolute;
+  top: -60px;
+  height: 560px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0));
+  transform-origin: top center;
+  animation: ocean-ray 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ocean-ray {
+  from {
+    transform: rotate(16deg);
+    opacity: 0.45;
+  }
+  to {
+    transform: rotate(26deg);
+    opacity: 1;
+  }
+}
+
+.ocean-mote {
+  position: absolute;
+  top: 100%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  animation: ocean-mote linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ocean-mote {
+  to {
+    transform: translateY(-110vh);
+  }
+}
+
+.ocean-stream {
+  position: absolute;
+  left: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  animation: ocean-stream linear infinite;
+}
+
+@keyframes ocean-stream {
+  to {
+    transform: translateX(-140vw);
+  }
+}
+
+.ocean-glow {
+  background: radial-gradient(circle, rgba(126, 184, 255, 0.55) 0%, rgba(126, 184, 255, 0) 66%);
+}
+
+.animate-enter {
+  animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-sheet {
+  animation: sheet 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-swim {
+  animation: swim 3.2s ease-in-out infinite;
+}
+
+@keyframes swim {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+}
+
+.animate-tail {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: tail 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes tail {
+  from {
+    transform: scaleY(1) rotate(-14deg);
+  }
+  to {
+    transform: scaleY(0.82) rotate(14deg);
+  }
+}
+
+.animate-pop {
+  animation: pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }

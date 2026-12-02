@@ -66,9 +66,9 @@ export function CozyCard({
   return (
     <section
       className={cn(
-        "rounded-[1.5rem] border p-4 shadow-cozy",
+        "rounded-[22px] border p-[18px]",
         variant === "cream" && "border-border bg-card text-card-foreground",
-        variant === "wood" && "bg-hero-warm border-transparent text-hero-foreground",
+        variant === "wood" && "border-transparent bg-hero text-hero-foreground",
         variant === "sky" && "border-transparent bg-secondary",
         variant === "grass" && "border-transparent bg-success",
         className,

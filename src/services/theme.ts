@@ -1,4 +1,5 @@
-export type AppTheme = "light" | "dark";
+export type AppTheme = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "theme";
 export const THEME_CHANGED_EVENT = "theme_changed";
@@ -8,7 +9,7 @@ function canUseStorage() {
 }
 
 function isAppTheme(value: unknown): value is AppTheme {
-  return value === "light" || value === "dark";
+  return value === "light" || value === "dark" || value === "system";
 }
 
 function updateMeta(name: string, content: string) {
@@ -17,25 +18,37 @@ function updateMeta(name: string, content: string) {
   if (meta) meta.content = content;
 }
 
+export function prefersDark() {
+  return (
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
+  );
+}
+
+export function resolveTheme(theme: AppTheme): ResolvedTheme {
+  if (theme === "system") return prefersDark() ? "dark" : "light";
+  return theme;
+}
+
 export function applyTheme(theme: AppTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const body = document.body;
-  const isDark = theme === "dark";
+  const resolved = resolveTheme(theme);
+  const isDark = resolved === "dark";
 
   root.classList.remove("light", "dark");
-  root.classList.add(theme);
+  root.classList.add(resolved);
   root.style.colorScheme = isDark ? "dark" : "only light";
 
   if (body) {
     body.classList.remove("light", "dark");
-    body.classList.add(theme);
+    body.classList.add(resolved);
     body.style.colorScheme = isDark ? "dark" : "only light";
   }
 
   updateMeta("color-scheme", isDark ? "dark" : "only light");
   updateMeta("supported-color-schemes", isDark ? "dark" : "light");
-  updateMeta("theme-color", isDark ? "#07142A" : "#FBF6EF");
+  updateMeta("theme-color", isDark ? "#07142A" : "#FBF7F1");
 
   if (canUseStorage()) {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);

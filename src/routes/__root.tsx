@@ -21,8 +21,15 @@ const THEME_INIT_SCRIPT = `
   let theme = "light";
 
   try {
-    theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
-    localStorage.setItem("theme", theme);
+    const saved = localStorage.getItem("theme");
+    const choice = saved === "dark" || saved === "system" ? saved : "light";
+    localStorage.setItem("theme", choice);
+    theme =
+      choice === "system"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : choice;
   } catch {}
 
   root.classList.remove("light", "dark");
@@ -35,7 +42,7 @@ const THEME_INIT_SCRIPT = `
 
   if (colorScheme) colorScheme.content = theme === "dark" ? "dark" : "only light";
   if (supportedSchemes) supportedSchemes.content = theme === "dark" ? "dark" : "light";
-  if (themeColor) themeColor.content = theme === "dark" ? "#07142A" : "#FBF6EF";
+  if (themeColor) themeColor.content = theme === "dark" ? "#07142A" : "#FBF7F1";
 })();
 `;
 
@@ -88,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "only light" },
       { name: "supported-color-schemes", content: "light" },
-      { name: "theme-color", content: "#FBF6EF" },
+      { name: "theme-color", content: "#FBF7F1" },
       { title: "NIVELO — A vida não para. Seu cuidado também não." },
       {
         name: "description",
@@ -104,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.webmanifest" },

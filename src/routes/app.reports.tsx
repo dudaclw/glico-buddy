@@ -18,10 +18,10 @@ const RANGES = [7, 30, 90] as const;
 type RangeDays = (typeof RANGES)[number];
 
 // Cores com claridades diferentes, para dar para distinguir sem depender só do matiz.
-const LOW = "#9a3412";
-const IN = "#22a06b";
-const HIGH = "#f2a33a";
-const DOT = "#0866e8";
+const LOW = "#8A2E0B";
+const IN = "#2E9A5B";
+const HIGH = "#E39A3B";
+const DOT = "var(--primary)";
 
 // Momentos agrupados para leitura rápida. Café da manhã/tarde ficam em "Outros"
 // porque o registro não diz se foi antes ou depois de comer.
@@ -72,26 +72,32 @@ function Reports() {
   const list = measurements.filter((item) => item.date >= fromKey && item.date <= toKey);
 
   return (
-    <div className="space-y-4 pb-2 pt-2">
-      <header>
-        <h1 className="text-3xl font-bold">Relatórios</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="space-y-4 pb-2">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[28px] font-extrabold">Relatórios</h1>
+        <p className="text-sm text-muted-foreground">
           {shortDate(from)} – {shortDate(new Date())} · {list.length} mediç
           {list.length === 1 ? "ão" : "ões"}
         </p>
       </header>
 
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1" role="tablist">
+      <div
+        className="grid grid-cols-3 gap-1 rounded-[14px] bg-border p-1"
+        role="radiogroup"
+        aria-label="Período"
+      >
         {RANGES.map((days) => (
           <button
             key={days}
             type="button"
-            role="tab"
-            aria-selected={range === days}
+            role="radio"
+            aria-checked={range === days}
             onClick={() => setRange(days)}
             className={cn(
-              "min-h-11 rounded-xl text-sm font-semibold transition",
-              range === days ? "bg-card text-foreground shadow-tile" : "text-muted-foreground",
+              "min-h-11 rounded-[11px] text-sm transition",
+              range === days
+                ? "bg-card font-bold text-foreground shadow-[0_1px_3px_rgba(18,32,63,0.12)]"
+                : "font-semibold text-muted-foreground",
             )}
           >
             {days} dias
@@ -133,17 +139,21 @@ function TimeInRange({ list, min, max }: { list: Measurement[]; min: number; max
   ];
 
   return (
-    <CozyCard>
-      <p className="text-sm text-muted-foreground">
+    <CozyCard className="flex flex-col gap-3">
+      <p className="text-sm font-semibold text-muted-foreground">
         Tempo na meta ({min}–{max})
       </p>
-      <p className="mt-1 flex items-baseline gap-2">
-        <span className="tabular font-display text-6xl font-extrabold tracking-tighter">
+      <p className="flex items-baseline gap-1.5">
+        <span className="tabular text-[40px] font-extrabold leading-none tracking-[-0.02em]">
           {inRange}%
         </span>
-        <span className="text-sm text-muted-foreground">das medições</span>
+        <span className="text-[15px] font-semibold text-muted-foreground">das medições</span>
       </p>
-      <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
+      <div
+        className="flex h-3.5 gap-0.5 overflow-hidden rounded-full"
+        role="img"
+        aria-label={parts.map((part) => `${part.value}% ${part.label.toLowerCase()}`).join(", ")}
+      >
         {parts.map(
           (part) =>
             part.value > 0 && (
@@ -151,12 +161,12 @@ function TimeInRange({ list, min, max }: { list: Measurement[]; min: number; max
             ),
         )}
       </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-[13px]">
         {parts.map((part) => (
           <span key={part.label} className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: part.color }} />
             <span className="text-muted-foreground">{part.label}</span>
-            <strong className="tabular">{part.value}%</strong>
+            <strong className="tabular text-foreground">{part.value}%</strong>
           </span>
         ))}
       </div>
@@ -199,14 +209,21 @@ function ScatterCard({
     return left + Math.min(range - 0.05, Math.max(0.05, days)) * dayWidth;
   };
 
+  // Linha ligando as medições em ordem de data e hora, para mostrar a evolução.
+  const trendLine = list
+    .slice()
+    .sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`))
+    .map((item) => `${x(item).toFixed(1)},${y(item.glucoseValue).toFixed(1)}`)
+    .join(" ");
+
   const tickEvery = range === 7 ? 1 : range === 30 ? 6 : 15;
   const ticks = Array.from({ length: range }, (_, index) => index).filter(
     (index) => (range - 1 - index) % tickEvery === 0,
   );
 
   return (
-    <CozyCard>
-      <h2 className="text-lg font-bold">Medições do período</h2>
+    <CozyCard className="px-3.5 pb-3.5">
+      <h2 className="px-1 text-[17px] font-bold">Medições do período</h2>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mt-3 w-full"
@@ -218,8 +235,7 @@ function ScatterCard({
           y={y(max)}
           width={W - left - right}
           height={y(min) - y(max)}
-          fill={IN}
-          opacity={0.1}
+          className="fill-[#E6F1EA] dark:fill-[#15291f]"
         />
         {[yMax, max, min].map((value) => (
           <g key={value}>
@@ -236,7 +252,12 @@ function ScatterCard({
               x={left - 6}
               y={y(value) + 4}
               textAnchor="end"
-              className={cn("fill-muted-foreground text-[10px]", value !== yMax && "font-semibold")}
+              className={cn(
+                "text-[11px]",
+                value === yMax
+                  ? "fill-muted-foreground"
+                  : "fill-[#1F6B40] font-bold dark:fill-[#8fd6a5]",
+              )}
             >
               {value}
             </text>
@@ -259,7 +280,7 @@ function ScatterCard({
               y={H - 8}
               textAnchor="middle"
               className={cn(
-                "text-[10px] capitalize",
+                "text-[11px] capitalize",
                 isToday ? "fill-foreground font-bold" : "fill-muted-foreground",
               )}
             >
@@ -267,6 +288,18 @@ function ScatterCard({
             </text>
           );
         })}
+        {list.length > 1 && (
+          <polyline
+            points={trendLine}
+            fill="none"
+            stroke={DOT}
+            strokeWidth={2}
+            strokeOpacity={0.45}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            aria-hidden
+          />
+        )}
         {list.map((item) => {
           const cx = x(item);
           const cy = y(item.glucoseValue);
@@ -290,7 +323,7 @@ function ScatterCard({
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={size * 0.75}
+                  r={active ? 6 : 5}
                   fill={DOT}
                   stroke={active ? "white" : "none"}
                   strokeWidth={2}
@@ -312,18 +345,27 @@ function ScatterCard({
         })}
       </svg>
 
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 px-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: DOT }} /> Na meta
+          <svg width="10" height="10" aria-hidden>
+            <circle cx="5" cy="5" r="5" fill={DOT} />
+          </svg>
+          Na meta
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span style={{ color: HIGH }}>▲</span> Acima
+          <svg width="12" height="10" aria-hidden>
+            <path d="M6 0l6 10H0z" fill={HIGH} />
+          </svg>
+          Acima
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span style={{ color: LOW }}>▼</span> Abaixo
+          <svg width="12" height="10" aria-hidden>
+            <path d="M6 10l6-10H0z" fill={LOW} />
+          </svg>
+          Abaixo
         </span>
       </div>
-      <p className="mt-2 min-h-5 text-sm text-muted-foreground" aria-live="polite">
+      <p className="mt-2 min-h-5 px-1 text-sm text-muted-foreground" aria-live="polite">
         {selected ? (
           <>
             <strong className="text-foreground">{selected.glucoseValue} mg/dL</strong> ·{" "}
@@ -375,9 +417,9 @@ function PatternCard({
 
   if (!low && !high) {
     return (
-      <section className="rounded-[1.5rem] bg-success p-5 text-success-foreground">
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-1 font-display text-lg font-bold">
+      <section className="flex flex-col gap-2 rounded-[22px] bg-success p-[18px] text-success-foreground">
+        <p className="text-[13px] font-bold">{title}</p>
+        <p className="text-base font-bold leading-snug">
           Nenhum momento do dia ficou fora da meta com frequência.
         </p>
       </section>
@@ -389,12 +431,12 @@ function PatternCard({
   const where = pick.label === "Jejum" ? "Em jejum" : pick.label;
 
   return (
-    <section className="rounded-[1.5rem] bg-[#fdf1e4] p-5 dark:bg-[#2b1d10]">
-      <p className="text-sm font-semibold text-[#8a4b12] dark:text-[#f2b27a]">{title}</p>
-      <p className="mt-1 font-display text-lg font-bold leading-snug">
+    <section className="flex flex-col gap-2 rounded-[22px] bg-[#FFF4E5] p-[18px] dark:bg-[#2b1d10]">
+      <p className="text-[13px] font-bold text-[#8A4A06] dark:text-[#f2b27a]">{title}</p>
+      <p className="text-base font-bold leading-snug">
         {where}, {count} de {pick.count} medições ficaram {low ? "abaixo" : "acima"} da meta.
       </p>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="text-sm leading-relaxed text-[#5B4A36] dark:text-muted-foreground">
         Pode ser um bom assunto para a próxima consulta.
       </p>
     </section>
@@ -404,27 +446,27 @@ function PatternCard({
 function MomentAverages({ list, min, max }: { list: Measurement[]; min: number; max: number }) {
   const stats = momentStats(list, min, max);
   return (
-    <CozyCard>
-      <h2 className="text-lg font-bold">Média por momento</h2>
-      <div className="mt-4 grid gap-3">
+    <CozyCard className="flex flex-col gap-3.5">
+      <h2 className="text-[17px] font-bold">Média por momento</h2>
+      <div className="grid gap-2.5">
         {stats.map((s) => {
           const value = s.average ?? 0;
           const color = value > max ? HIGH : value < min ? LOW : DOT;
           return (
-            <div key={s.label} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3">
+            <div key={s.label} className="grid grid-cols-[7.5rem_1fr_2.75rem] items-center gap-3">
               <span className="text-sm text-muted-foreground">{s.label}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-muted">
+              <span className="h-2.5 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full"
                   style={{ width: `${Math.min(100, (value / 300) * 100)}%`, background: color }}
                 />
               </span>
-              <span className="tabular text-right font-semibold">{value}</span>
+              <span className="tabular text-right text-sm font-bold">{value}</span>
             </div>
           );
         })}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">Valores em mg/dL</p>
+      <p className="text-[13px] text-muted-foreground">Valores em mg/dL</p>
     </CozyCard>
   );
 }
@@ -441,12 +483,10 @@ function Summary({ list }: { list: Measurement[] }) {
   return (
     <div className="grid grid-cols-3 gap-2.5">
       {items.map((item) => (
-        <CozyCard key={item.label} className="p-3.5">
-          <p className="text-sm text-muted-foreground">{item.label}</p>
-          <p className="tabular mt-1 font-display text-2xl font-bold tracking-tight">
-            {item.value}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.helper}</p>
+        <CozyCard key={item.label} className="flex flex-col gap-1 rounded-[18px] p-3.5">
+          <p className="text-[13px] font-semibold text-muted-foreground">{item.label}</p>
+          <p className="tabular text-2xl font-bold">{item.value}</p>
+          <p className="truncate text-xs text-muted-foreground">{item.helper}</p>
         </CozyCard>
       ))}
     </div>
@@ -527,17 +567,19 @@ function ConsultCard({
   const empty = measurements.length === 0;
 
   return (
-    <section className="rounded-[1.5rem] bg-[#e6f0e4] p-5 dark:bg-[#15291f]">
-      <h2 className="text-lg font-bold">Levar para a consulta</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        PDF com a tabela no formato do diário de papel e sua ficha de saúde. Período: últimos{" "}
-        {range} dias.
-      </p>
+    <section className="flex flex-col gap-3 rounded-[22px] bg-[#E6F1EA] p-[18px] dark:bg-[#15291f]">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[17px] font-bold">Levar para a consulta</h2>
+        <p className="text-sm leading-relaxed text-[#2F4A3A] dark:text-muted-foreground">
+          PDF com a tabela no formato do diário de papel e sua ficha de saúde. Período: últimos{" "}
+          {range} dias.
+        </p>
+      </div>
       <button
         type="button"
         onClick={() => void download()}
         disabled={busy || empty}
-        className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1f5f3a] px-5 text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#1F5C38] px-5 text-base font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
       >
         <Download className="h-5 w-5" />
         Gerar PDF
@@ -546,7 +588,7 @@ function ConsultCard({
         type="button"
         onClick={() => void share()}
         disabled={busy || empty}
-        className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#1f5f3a]/40 bg-white/60 px-5 text-sm font-semibold text-[#1f5f3a] transition active:scale-[0.98] disabled:opacity-60 dark:bg-transparent dark:text-[#8fd6a5]"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] border border-[#9CC3A9] bg-transparent px-5 text-[15px] font-bold text-[#1F5C38] transition active:scale-[0.98] disabled:opacity-60 dark:text-[#8fd6a5]"
       >
         <Send className="h-4 w-4" />
         Enviar para minha equipe

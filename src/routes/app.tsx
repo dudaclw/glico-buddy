@@ -14,7 +14,10 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const location = useLocation();
   // Na tela inicial o card da fazenda já tem o atalho, e o botão cobriria o ATP.
-  const showFarmButton = !["/app/farm", "/app", "/app/"].includes(location.pathname);
+  // No perfil o cabeçalho de oceano ocupa o topo inteiro.
+  const showFarmButton = !["/app/farm", "/app", "/app/", "/app/profile"].includes(
+    location.pathname,
+  );
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
@@ -42,7 +45,7 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-farm pb-28 text-foreground">
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       {showFarmButton && (
         <Link
           to="/app/farm"
@@ -52,7 +55,9 @@ function AppLayout() {
           <Sprout className="h-6 w-6" strokeWidth={2.2} />
         </Link>
       )}
-      <main className="relative mx-auto min-h-screen max-w-md px-4 pt-16">
+      <main
+        className={`relative mx-auto min-h-screen max-w-md px-5 ${showFarmButton ? "pt-16" : "pt-7"}`}
+      >
         <Outlet />
       </main>
       <BottomNav />

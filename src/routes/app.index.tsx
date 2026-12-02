@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Clock3, Plus, Zap } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Clock3,
+  Plus,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CozyCard } from "@/components/cozy";
@@ -32,6 +41,18 @@ const PERIOD_HOURS: Partial<Record<PeriodId, number>> = {
   antes_jantar: 19,
   depois_jantar: 21,
   antes_dormir: 22,
+};
+
+type Trend = "estável" | "subindo" | "caindo";
+const TREND_ICONS: Record<Trend, LucideIcon> = {
+  estável: ArrowRight,
+  subindo: ArrowUpRight,
+  caindo: ArrowDownRight,
+};
+const TREND_LABELS: Record<Trend, string> = {
+  estável: "Estável",
+  subindo: "Subindo",
+  caindo: "Caindo",
 };
 
 function getGreeting() {
@@ -95,23 +116,24 @@ function Dashboard() {
 
   const rawFirst = profile.name.trim().split(" ")[0] ?? "";
   const firstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
+  const pendingReward = streak.pending.reduce((total, item) => total + item.reward, 0);
 
   return (
     <div className="space-y-4 pb-2">
-      <header className="flex items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-3">
-          <NiveloMark className="h-9 shrink-0" />
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <NiveloMark className="h-7 shrink-0" />
           <div className="leading-tight">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] font-medium text-muted-foreground">
               {firstName ? `${greeting},` : `${greeting}!`}
             </p>
-            <p className="font-display text-xl font-bold">
+            <p className="text-xl font-extrabold tracking-[-0.01em]">
               {firstName || "Vamos acompanhar seus níveis?"}
             </p>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-sm font-semibold shadow-tile">
-          <Zap className="h-4 w-4 fill-amber-400 text-amber-500" />
+        <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#E7DFD3] bg-card px-3.5 text-sm font-bold dark:border-border">
+          <Zap className="h-4 w-4 text-[#C26A12]" strokeWidth={2.2} aria-hidden />
           <span className="tabular">{rewards.careDrops}</span> ATP
         </span>
       </header>
@@ -127,9 +149,9 @@ function Dashboard() {
 
       <Link
         to="/app/new"
-        className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-base font-semibold text-primary-foreground shadow-cozy transition hover:brightness-105 active:scale-[0.98]"
+        className="flex h-[60px] items-center justify-center gap-2.5 rounded-[18px] bg-primary px-5 text-[17px] font-bold text-primary-foreground transition hover:brightness-105 active:scale-[0.98]"
       >
-        <Plus className="h-5 w-5" strokeWidth={2.4} />
+        <Plus className="h-[22px] w-[22px]" strokeWidth={2.6} />
         Registrar glicemia
       </Link>
 
@@ -138,38 +160,38 @@ function Dashboard() {
       <SevenDayStats measurements={measurements} min={profile.targetMin} max={profile.targetMax} />
 
       <WeekCard measurements={measurements}>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm">
-          <span className="text-muted-foreground">
-            {streak.current > 0
-              ? `🔥 ${streak.current === 1 ? "1 dia seguido" : `${streak.current} dias seguidos`}`
-              : "Sequência zerada"}
-          </span>
-          <span className="text-right text-xs text-muted-foreground">
-            {streak.nextMilestone
-              ? `+${streak.nextMilestone.reward} ATP em ${streak.nextMilestone.days - streak.current} dia${
-                  streak.nextMilestone.days - streak.current === 1 ? "" : "s"
-                }`
-              : "Todos os marcos conquistados"}
-          </span>
-        </div>
         {streakMessage && (
-          <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-sm font-semibold text-secondary-foreground">
+          <p className="rounded-xl bg-secondary px-3 py-2 text-sm font-semibold text-secondary-foreground">
             {streakMessage}
           </p>
         )}
-        {streak.pending.length > 0 && (
+        {pendingReward > 0 && (
           <button
             type="button"
             onClick={collectStreakRewards}
-            className="mt-3 min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground active:scale-[0.98]"
+            className="min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground active:scale-[0.98]"
           >
-            Resgatar +{streak.pending.reduce((total, item) => total + item.reward, 0)} ATP
+            Resgatar +{pendingReward} ATP de constância
           </button>
         )}
       </WeekCard>
 
       <FarmHomeCard farm={farm} farmName={profile.farmName} />
     </div>
+  );
+}
+
+function StatusChip({ label, className }: { label: string; className: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold",
+        className,
+      )}
+    >
+      <span className="h-2 w-2 rounded-full bg-current" aria-hidden />
+      {label}
+    </span>
   );
 }
 
@@ -186,13 +208,13 @@ function LatestReading({
 }) {
   if (!latest) {
     return (
-      <CozyCard variant="wood" className="p-5">
-        <p className="text-sm font-medium text-white/75">Última glicemia</p>
-        <p className="mt-3 font-display text-2xl font-bold">Nenhuma medição ainda</p>
-        <p className="mt-1 text-sm text-white/75">
+      <section className="flex flex-col gap-2 rounded-3xl bg-hero px-[22px] pb-5 pt-[22px] text-white">
+        <p className="text-sm font-semibold text-[#C9D6FF]">Última glicemia</p>
+        <p className="text-2xl font-extrabold tracking-[-0.01em]">Nenhuma medição ainda</p>
+        <p className="text-sm text-[#DCE4FF]">
           Registre a primeira glicemia para acompanhar seus níveis.
         </p>
-      </CozyCard>
+      </section>
     );
   }
 
@@ -200,7 +222,7 @@ function LatestReading({
   const status = value < min ? "low" : value > max ? "high" : "ideal";
 
   const diff = previous ? value - previous.glucoseValue : null;
-  const trend =
+  const trend: Trend | null =
     diff === null ? null : Math.abs(diff) < 15 ? "estável" : diff > 0 ? "subindo" : "caindo";
   const when = `${relativeTime(latest)} · ${getPeriodLabel(latest.period)}`;
 
@@ -208,80 +230,85 @@ function LatestReading({
 
   // Escala da barra: 40 a 250 mg/dL.
   const pos = (n: number) => Math.min(100, Math.max(0, ((n - 40) / 210) * 100));
+  const TrendIcon = trend ? TREND_ICONS[trend] : null;
 
   return (
-    <CozyCard variant="wood" className="p-5">
+    <section className="flex flex-col gap-3.5 rounded-3xl bg-hero px-[22px] pb-5 pt-[22px] text-white">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-white/80">Última glicemia</p>
-        <span
-          className={cn(
-            "rounded-full px-3 py-1 text-sm font-semibold",
-            status === "ideal"
-              ? "bg-success text-success-foreground"
-              : "bg-warning text-warning-foreground",
-          )}
-        >
-          {status === "ideal" ? "Na meta" : "Acima da meta"}
-        </span>
+        <p className="text-sm font-semibold text-[#C9D6FF]">Última glicemia</p>
+        {status === "ideal" ? (
+          <StatusChip label="Na meta" className="bg-[#E3F4E8] text-[#1D6B3A]" />
+        ) : (
+          <StatusChip label="Acima da meta" className="bg-[#FCEBD5] text-[#8A4A06]" />
+        )}
       </div>
 
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="tabular font-display text-7xl font-extrabold leading-none tracking-tighter">
+      <div className="flex items-end gap-2.5">
+        <span className="tabular text-[64px] font-extrabold leading-[0.9] tracking-[-0.03em]">
           {value}
         </span>
-        <span className="text-lg font-medium text-white/75">mg/dL{trend ? ` · ${trend}` : ""}</span>
+        <span className="pb-1.5 text-base font-semibold text-[#C9D6FF]">mg/dL</span>
+        {trend && TrendIcon && (
+          <span className="ml-auto flex items-center gap-1 pb-1.5 text-sm font-semibold">
+            <TrendIcon className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
+            {TREND_LABELS[trend]}
+          </span>
+        )}
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-sm text-white/75">
-        <Clock3 className="h-4 w-4" />
-        {when}
-      </p>
 
-      <div className="relative mt-5 h-2 rounded-full bg-white/15" aria-hidden>
-        <div
-          className="absolute inset-y-0 rounded-full bg-[#8fd6a5]"
-          style={{ left: `${pos(min)}%`, right: `${100 - pos(max)}%` }}
-        />
-        <div
-          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-hero bg-white shadow"
-          style={{ left: `${pos(value)}%` }}
-        />
-      </div>
-      <div className="relative mt-2 h-4 text-xs text-white/70">
-        <span className="absolute -translate-x-1/2" style={{ left: `${pos(min)}%` }}>
-          {min}
-        </span>
-        <span
-          className="absolute -translate-x-1/2"
-          style={{ left: `${(pos(min) + pos(max)) / 2}%` }}
-        >
-          sua meta
-        </span>
-        <span className="absolute -translate-x-1/2" style={{ left: `${pos(max)}%` }}>
-          {max}
-        </span>
+      <div className="flex flex-col gap-1.5" aria-hidden>
+        <div className="relative h-2 rounded-full bg-[#3A57B0]">
+          <div
+            className="absolute inset-y-0 rounded-full bg-[#7FD3A0]"
+            style={{ left: `${pos(min)}%`, right: `${100 - pos(max)}%` }}
+          />
+          <div
+            className="absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-hero bg-white"
+            style={{ left: `${pos(value)}%` }}
+          />
+        </div>
+        <div className="relative h-4 text-xs font-medium text-[#C9D6FF]">
+          <span className="absolute -translate-x-1/2" style={{ left: `${pos(min)}%` }}>
+            {min}
+          </span>
+          <span
+            className="absolute -translate-x-1/2"
+            style={{ left: `${(pos(min) + pos(max)) / 2}%` }}
+          >
+            sua meta
+          </span>
+          <span className="absolute -translate-x-1/2" style={{ left: `${pos(max)}%` }}>
+            {max}
+          </span>
+        </div>
       </div>
 
       {status === "high" && (
-        <div className="mt-5 rounded-2xl bg-white/10 p-4">
+        <div className="flex flex-col gap-2 rounded-[14px] bg-[#2A4BAE] px-3.5 py-3">
           <p className="text-sm leading-relaxed">
             Acontece. Anotar o que você comeu ajuda a entender esse número depois.
           </p>
           <Link
             to="/app/history"
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-hero active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center self-start rounded-xl bg-white px-4 text-sm font-bold text-hero active:scale-[0.98]"
           >
-            Anotar refeição
+            Adicionar refeição
           </Link>
         </div>
       )}
-    </CozyCard>
+
+      <p className="flex items-center gap-2 border-t border-[#3A57B0] pt-3 text-sm text-[#DCE4FF]">
+        <Clock3 className="h-4 w-4" aria-hidden />
+        {when}
+      </p>
+    </section>
   );
 }
 
 const REMEASURE_MINUTES = 15;
 
 // Tom claro e direto. Orientação clínica fica com a equipe de saúde: o app não inventa conduta.
-function LowReading({ value, trend, when }: { value: number; trend: string | null; when: string }) {
+function LowReading({ value, trend, when }: { value: number; trend: Trend | null; when: string }) {
   const [reminderSet, setReminderSet] = useState(false);
 
   function remindLater() {
@@ -296,29 +323,29 @@ function LowReading({ value, trend, when }: { value: number; trend: string | nul
   return (
     <section
       role="alert"
-      className="rounded-[1.5rem] border-2 border-[#b86b2e] bg-[#fdf1e4] p-5 text-[#1f1a17] dark:bg-[#2b1d10] dark:text-[#fbeee0]"
+      className="flex flex-col gap-2.5 rounded-[22px] border-2 border-[#C26A12] bg-[#FFF4E5] px-5 py-[18px] text-foreground dark:bg-[#2b1d10]"
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-[#8a4b12] dark:text-[#f2b27a]">Glicemia baixa</p>
-        <span className="rounded-full bg-[#b86b2e] px-3 py-1 text-sm font-semibold text-white">
+        <p className="text-sm font-bold text-[#8A4A06] dark:text-[#f2b27a]">Glicemia baixa</p>
+        <span className="rounded-full bg-[#C26A12] px-3 py-1.5 text-[13px] font-bold text-white">
           Abaixo da meta
         </span>
       </div>
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="tabular font-display text-6xl font-extrabold leading-none tracking-tighter">
-          {value}
+      <div className="flex items-end gap-2">
+        <span className="tabular text-[52px] font-extrabold leading-[0.9]">{value}</span>
+        <span className="pb-1 text-[15px] font-semibold text-[#5B4A36] dark:text-[#e8d6c2]">
+          mg/dL{trend ? ` · ${trend}` : ""}
         </span>
-        <span className="text-lg font-medium opacity-75">mg/dL{trend ? ` · ${trend}` : ""}</span>
       </div>
-      <p className="mt-1 text-sm opacity-70">{when}</p>
-      <p className="mt-3 text-base font-medium leading-snug">
+      <p className="text-sm text-[#5B4A36] dark:text-[#e8d6c2]">{when}</p>
+      <p className="text-[15px] font-medium leading-snug">
         Siga agora o plano para glicemia baixa combinado com sua equipe de saúde.
       </p>
       <button
         type="button"
         onClick={remindLater}
         disabled={reminderSet}
-        className="mt-4 min-h-12 w-full rounded-xl border-2 border-[#b86b2e] bg-white px-4 text-sm font-semibold text-[#8a4b12] active:scale-[0.98] disabled:opacity-60 dark:bg-transparent dark:text-[#f2b27a]"
+        className="min-h-12 w-full rounded-[14px] border border-[#C26A12] bg-white px-4 text-[15px] font-bold text-[#8A4A06] active:scale-[0.98] disabled:opacity-60 dark:bg-transparent dark:text-[#f2b27a]"
       >
         {reminderSet ? `Lembrete em ${REMEASURE_MINUTES} min` : "Lembrar de medir de novo"}
       </button>
@@ -338,37 +365,47 @@ function TodayCard({ measurements, showNext }: { measurements: Measurement[]; sh
   const ratio = Math.min(1, count / DAILY_GOAL);
   const r = 26;
   const circumference = 2 * Math.PI * r;
+  const shown = Math.min(count, DAILY_GOAL);
 
   return (
     <CozyCard className="flex items-center gap-4">
-      <div className="relative grid h-16 w-16 shrink-0 place-items-center">
-        <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-muted" />
-          <circle
-            cx="32"
-            cy="32"
-            r={r}
-            fill="none"
-            strokeWidth="7"
-            strokeLinecap="round"
-            className="stroke-primary transition-all duration-500"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - ratio)}
-          />
-        </svg>
-        <span className="tabular font-display text-base font-bold">
-          {Math.min(count, DAILY_GOAL)}/{DAILY_GOAL}
-        </span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-primary">Hoje</p>
-        <h2 className="text-lg font-bold">
+      <svg
+        viewBox="0 0 64 64"
+        className="h-16 w-16 shrink-0"
+        role="img"
+        aria-label={`${shown} de ${DAILY_GOAL} medições hoje`}
+      >
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="8" className="stroke-muted" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          className="stroke-primary transition-all duration-500"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - ratio)}
+          transform="rotate(-90 32 32)"
+        />
+        <text
+          x="32"
+          y="37"
+          textAnchor="middle"
+          className="fill-foreground text-base font-extrabold"
+        >
+          {shown}/{DAILY_GOAL}
+        </text>
+      </svg>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="text-[13px] font-bold text-primary">Hoje</p>
+        <h2 className="text-[17px] font-bold">
           {count >= DAILY_GOAL ? "Missão do dia completa!" : `${count} de ${DAILY_GOAL} medições`}
         </h2>
         {showNext && count < DAILY_GOAL && (
           <p className="text-sm text-muted-foreground">
             {next
-              ? `Próxima: ${next.label.toLowerCase()}, ${PERIOD_HOURS[next.id]}h · +10 ATP na meta`
+              ? `Próxima: ${next.label.toLowerCase()}, ${PERIOD_HOURS[next.id]}h · +10 ATP`
               : "Ei! Seu acompanhamento continua amanhã."}
           </p>
         )}
@@ -395,50 +432,52 @@ function SevenDayStats({
   const inRange = recent.filter((item) => item.glucoseValue >= min && item.glucoseValue <= max);
   const timeInRange = recent.length ? Math.round((inRange.length / recent.length) * 100) : 0;
 
+  const card = "flex flex-col gap-1.5 rounded-[20px] p-4";
+  const label = "text-[13px] font-semibold text-muted-foreground";
+  const big = "tabular text-[28px] font-extrabold leading-none";
+
   return (
     <div className="grid grid-cols-2 gap-3">
-      <CozyCard>
-        <p className="text-sm text-muted-foreground">Média · 7 dias</p>
+      <div className={cn(card, "border border-border bg-card")}>
+        <p className={label}>Média · 7 dias</p>
         {average === null ? (
           <>
-            <p className="mt-2 font-display text-3xl font-bold text-muted-foreground/50">—</p>
-            <p className="mt-1 text-sm text-muted-foreground">Sem registros na semana</p>
+            <p className={cn(big, "text-[#9AA1B0]")}>—</p>
+            <p className="text-[13px] text-muted-foreground">Sem registros na semana</p>
           </>
         ) : (
           <>
-            <p className="mt-2 flex items-baseline gap-1">
-              <span className="tabular font-display text-3xl font-bold tracking-tight">
-                {average}
-              </span>
-              <span className="text-sm text-muted-foreground">mg/dL</span>
+            <p className={big}>
+              {average}
+              <span className="text-[13px] font-semibold text-muted-foreground"> mg/dL</span>
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Com base em {recent.length} registro{recent.length === 1 ? "" : "s"}
             </p>
           </>
         )}
-      </CozyCard>
+      </div>
       {days >= 3 ? (
-        <CozyCard>
-          <p className="text-sm text-muted-foreground">Tempo na meta</p>
-          <p className="mt-2 flex items-baseline gap-0.5">
-            <span className="tabular font-display text-3xl font-bold tracking-tight">
-              {timeInRange}
-            </span>
-            <span className="text-sm text-muted-foreground">%</span>
+        <div className={cn(card, "border border-border bg-card")}>
+          <p className={label}>Tempo na meta</p>
+          <p className={big}>
+            {timeInRange}
+            <span className="text-[13px] font-semibold text-muted-foreground">%</span>
           </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-[#22a06b]"
+              className="h-full rounded-full bg-[#2E9A5B]"
               style={{ width: `${timeInRange}%` }}
             />
           </div>
-        </CozyCard>
+        </div>
       ) : (
-        <div className="rounded-[1.5rem] border border-dashed border-border p-4">
-          <p className="text-sm text-muted-foreground">Tempo na meta</p>
-          <p className="mt-2 font-display text-3xl font-bold text-muted-foreground/40">—</p>
-          <p className="mt-1 text-sm text-muted-foreground">Aparece após 3 dias de registros</p>
+        <div
+          className={cn(card, "border border-dashed border-[#D9CFC0] bg-card dark:border-border")}
+        >
+          <p className={label}>Tempo na meta</p>
+          <p className={cn(big, "text-[#9AA1B0]")}>—</p>
+          <p className="text-[13px] text-muted-foreground">Aparece após 3 dias de registros</p>
         </div>
       )}
     </div>
@@ -470,23 +509,23 @@ function WeekCard({
   const breaks = Math.max(0, 7 - WEEK_GOAL - missedPast);
 
   return (
-    <CozyCard>
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Esta semana</h2>
-        <span className="text-sm text-muted-foreground">
+    <CozyCard className="flex flex-col gap-3.5">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[17px] font-bold">Esta semana</h2>
+        <span className="text-sm font-semibold text-muted-foreground">
           {doneCount} de {WEEK_GOAL} dias
         </span>
       </div>
-      <div className="mt-4 grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 gap-1.5">
         {week.map((day) => (
           <div key={day.key} className="flex flex-col items-center gap-1.5">
             <span
               className={cn(
-                "grid aspect-square w-full max-w-11 place-items-center rounded-full",
+                "grid h-[34px] w-[34px] place-items-center rounded-full",
                 day.done
                   ? "bg-primary text-primary-foreground"
                   : day.isToday
-                    ? "border-2 border-dashed border-muted-foreground/40"
+                    ? "border-2 border-dashed border-[#C9BFAF] dark:border-muted-foreground/40"
                     : "bg-muted",
               )}
             >
@@ -495,7 +534,7 @@ function WeekCard({
             <span
               className={cn(
                 "text-xs",
-                day.isToday ? "font-bold text-foreground" : "text-muted-foreground",
+                day.isToday || day.done ? "font-bold text-foreground" : "text-muted-foreground",
               )}
             >
               {day.label}
@@ -503,7 +542,7 @@ function WeekCard({
           </div>
         ))}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {doneCount >= WEEK_GOAL ? (
           "Meta da semana batida! Cada nível conta."
         ) : stillPossible < WEEK_GOAL ? (
@@ -525,9 +564,7 @@ function WeekCard({
 
 function PlantSprite({ plant }: { plant: FarmPlant | null }) {
   if (!plant) {
-    return (
-      <span className="mb-1 h-6 w-6 rounded-full border-2 border-dashed border-[#5e8f6b]/50" />
-    );
+    return <span className="mb-1 h-5 w-5 rounded-full border-2 border-dashed border-[#7FA88C]" />;
   }
   const health = getPlantHealth(plant);
   const dry = health === "thirsty" || health === "wilted";
@@ -542,10 +579,10 @@ function PlantSprite({ plant }: { plant: FarmPlant | null }) {
       className={cn("w-auto", dry && "rotate-12 opacity-70 saturate-50")}
       aria-hidden
     >
-      <path d="M20 44V20" stroke="#2f7d4f" strokeWidth="4" strokeLinecap="round" />
-      <path d="M20 22C20 12 12 6 3 7C3 16 10 22 20 22Z" fill="#3f9a5f" />
+      <path d="M20 44V20" stroke="#2E7A4D" strokeWidth="4" strokeLinecap="round" />
+      <path d="M20 22C20 12 12 6 3 7C3 16 10 22 20 22Z" fill="#4FA36D" />
       {plant.stage !== "seed" && (
-        <path d="M20 18C20 8 28 2 37 3C37 12 30 18 20 18Z" fill="#2f7d4f" />
+        <path d="M20 18C20 8 28 2 37 3C37 12 30 18 20 18Z" fill="#2E7A4D" />
       )}
     </svg>
   );
@@ -571,24 +608,24 @@ function FarmHomeCard({ farm, farmName }: { farm: Farm; farmName: string }) {
   const left = next ? next.growthRequiredRecords - next.currentGrowth : 0;
 
   return (
-    <section className="rounded-[1.5rem] bg-[#e6f0e4] p-5 dark:bg-[#15291f]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-[#2f7d4f] dark:text-[#8fd6a5]">Sua fazenda</p>
-          <h2 className="text-xl font-bold">{farmName}</h2>
+    <section className="flex flex-col gap-3.5 rounded-3xl bg-[#E6F1EA] p-[18px] dark:bg-[#15291f]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[13px] font-bold text-[#2E7A4D] dark:text-[#8fd6a5]">Sua fazenda</p>
+          <h2 className="text-lg font-extrabold">{farmName}</h2>
         </div>
         <Link
           to="/app/farm"
-          className="text-sm font-semibold text-[#2f7d4f] underline-offset-4 hover:underline dark:text-[#8fd6a5]"
+          className="flex min-h-11 items-center text-sm font-bold text-[#1F5C38] underline-offset-4 hover:underline dark:text-[#8fd6a5]"
         >
           Ver fazenda
         </Link>
       </div>
 
-      <div className="relative mt-5">
-        <div className="absolute inset-x-0 bottom-0 h-7 rounded-full bg-[#d3e3d0] dark:bg-[#1e3a2b]" />
+      <div className="relative">
+        <div className="absolute inset-x-0 bottom-0 h-[30px] rounded-[14px] bg-[#CFE3D5] dark:bg-[#1e3a2b]" />
         <div
-          className="relative grid items-end gap-2 px-1 pb-1.5"
+          className="relative grid items-end gap-2.5 px-3 pb-3"
           style={{ gridTemplateColumns: `repeat(${plots.length}, minmax(0, 1fr))` }}
         >
           {plots.map(({ id, plant }) => (
@@ -596,37 +633,37 @@ function FarmHomeCard({ farm, farmName }: { farm: Farm; farmName: string }) {
               <div className="flex h-11 items-end">
                 <PlantSprite plant={plant} />
               </div>
-              <span className="h-4 w-full rounded-full bg-[#a9784f]" />
+              <span className="h-3.5 w-full rounded-full bg-[#A57C52]" />
             </div>
           ))}
         </div>
       </div>
 
       {next ? (
-        <>
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-[#cfe0cc] dark:bg-[#1e3a2b]">
+        <div className="flex flex-col gap-1.5">
+          <div className="h-2 overflow-hidden rounded-full bg-[#CFE3D5] dark:bg-[#1e3a2b]">
             <div
-              className="h-full rounded-full bg-[#2f7d4f]"
+              className="h-full rounded-full bg-[#2E7A4D]"
               style={{ width: `${(next.currentGrowth / next.growthRequiredRecords) * 100}%` }}
             />
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="text-sm text-[#2F4A3A] dark:text-muted-foreground">
             Faltam{" "}
-            <strong className="text-foreground">
+            <strong>
               {left} registro{left === 1 ? "" : "s"}
             </strong>{" "}
             para {next.name.toLowerCase()} ficar pronta.
           </p>
-        </>
+        </div>
       ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="text-sm text-[#2F4A3A] dark:text-muted-foreground">
           {ready
             ? "Tem colheita pronta esperando por você."
             : "Use seus ATP para plantar uma semente."}
         </p>
       )}
       {thirsty && (
-        <p className="mt-2 text-sm font-semibold text-warning-foreground">
+        <p className="text-sm font-semibold text-warning-foreground">
           Suas plantas estão com sede. Um registro rega todas.
         </p>
       )}

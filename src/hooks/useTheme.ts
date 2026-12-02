@@ -20,10 +20,14 @@ export function useTheme() {
     refreshTheme();
     window.addEventListener(THEME_CHANGED_EVENT, refreshTheme);
     window.addEventListener("storage", refreshTheme);
+    // No modo automático, acompanha a troca de tema do sistema.
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    media?.addEventListener("change", refreshTheme);
 
     return () => {
       window.removeEventListener(THEME_CHANGED_EVENT, refreshTheme);
       window.removeEventListener("storage", refreshTheme);
+      media?.removeEventListener("change", refreshTheme);
     };
   }, [refreshTheme]);
 
