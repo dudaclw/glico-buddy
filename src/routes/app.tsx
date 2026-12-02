@@ -1,6 +1,9 @@
-import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Sprout } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { PixelMascot } from "@/components/cozy";
+import { authEnabled, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -9,6 +12,24 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const location = useLocation();
   const showFarmButton = location.pathname !== "/app/farm";
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const mustLogin = authEnabled && !loading && !user;
+
+  // Redireciona uma vez só. <Navigate> dispara de novo a cada render e entra em laço,
+  // porque useLocation re-renderiza este layout durante a navegação.
+  useEffect(() => {
+    if (mustLogin) void navigate({ to: "/login", replace: true });
+  }, [mustLogin, navigate]);
+
+  // A sessão fica no aparelho, então a checagem é no cliente (no SSR, loading é true).
+  if (authEnabled && (loading || !user)) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-farm">
+        <PixelMascot />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-farm pb-28 text-[#4a3828]">

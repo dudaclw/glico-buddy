@@ -1,0 +1,338 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Json, Tables } from "@/integrations/supabase/types";
+import {
+  FARM_COLLECTION_CHANGED_EVENT,
+  FARM_COLLECTION_STORAGE_KEY,
+} from "@/services/farmCollection";
+import { FARM_CHANGED_EVENT, FARM_STORAGE_KEY } from "@/services/farm";
+import { FARM_INVENTORY_CHANGED_EVENT, FARM_INVENTORY_STORAGE_KEY } from "@/services/farmShop";
+import {
+  getMeasurements,
+  MEASUREMENTS_CHANGED_EVENT,
+  STORAGE_KEY as MEASUREMENTS_KEY,
+} from "@/services/measurements";
+import { getUserProfile, PROFILE_CHANGED_EVENT, PROFILE_STORAGE_KEY } from "@/services/profile";
+import {
+  REWARDED_SLOTS_STORAGE_KEY,
+  REWARDS_CHANGED_EVENT,
+  REWARDS_STORAGE_KEY,
+} from "@/services/rewards";
+import { STREAK_CHANGED_EVENT, STREAK_STORAGE_KEY } from "@/services/streak";
+import { isValidGlucose, type Measurement, type PeriodId } from "@/types/measurement";
+
+// O app continua lendo e gravando no localStorage, que vira um cache local.
+// Este módulo espelha esse cache no Supabase: baixa ao entrar e sobe a cada mudança.
+
+const OWNER_KEY = "glicotrack_sync_owner";
+const PENDING_KEY = "glicotrack_sync_pending";
+const PUSH_DELAY_MS = 1500;
+
+const GAME_KEYS = [
+  REWARDS_STORAGE_KEY,
+  REWARDED_SLOTS_STORAGE_KEY,
+  STREAK_STORAGE_KEY,
+  FARM_STORAGE_KEY,
+  FARM_INVENTORY_STORAGE_KEY,
+  FARM_COLLECTION_STORAGE_KEY,
+];
+const GAME_EVENTS = [
+  REWARDS_CHANGED_EVENT,
+  STREAK_CHANGED_EVENT,
+  FARM_CHANGED_EVENT,
+  FARM_INVENTORY_CHANGED_EVENT,
+  FARM_COLLECTION_CHANGED_EVENT,
+];
+const ALL_EVENTS = [MEASUREMENTS_CHANGED_EVENT, PROFILE_CHANGED_EVENT, ...GAME_EVENTS];
+const LOCAL_DATA_KEYS = [MEASUREMENTS_KEY, PROFILE_STORAGE_KEY, ...GAME_KEYS];
+
+type Section = "measurements" | "profile" | "game";
+
+let currentUserId: string | null = null;
+let applyingRemote = false;
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let pushing: Promise<void> | null = null;
+const dirty = new Set<Section>();
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function readJson(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function notifyAll() {
+  applyingRemote = true;
+  try {
+    ALL_EVENTS.forEach((name) => window.dispatchEvent(new Event(name)));
+  } finally {
+    applyingRemote = false;
+  }
+}
+
+// ---- conversão entre o formato local e as linhas do banco ----
+
+function toMeasuredAt(item: Measurement) {
+  // date/time são horário local; o banco guarda o instante em UTC.
+  return new Date(`${item.date}T${item.time || "12:00"}:00`).toISOString();
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function toRow(item: Measurement, userId: string) {
+  return {
+    id: item.id,
+    user_id: userId,
+    measured_at: toMeasuredAt(item),
+    period: item.period,
+    glucose_value: item.glucoseValue,
+    insulin_units: item.insulinUnits ?? null,
+    notes: item.notes ?? null,
+    reward_granted: item.rewardGranted,
+    created_at: item.createdAt,
+    updated_at: item.updatedAt ?? null,
+  };
+}
+
+type MeasurementRow = Tables<"measurements">;
+
+function fromRow(row: MeasurementRow): Measurement {
+  const at = new Date(row.measured_at);
+  return {
+    id: row.id,
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+    period: row.period as PeriodId,
+    glucose: row.glucose_value,
+    glucoseValue: row.glucose_value,
+    insulinUnits: row.insulin_units ?? undefined,
+    notes: row.notes ?? undefined,
+    rewardGranted: row.reward_granted,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at ?? undefined,
+  };
+}
+
+function sameReading(a: Measurement, b: Measurement) {
+  return (
+    a.date === b.date &&
+    (a.time || "") === (b.time || "") &&
+    a.period === b.period &&
+    a.glucoseValue === b.glucoseValue
+  );
+}
+
+// ---- envio ----
+
+async function pushMeasurements(userId: string) {
+  // ponytail: sobe todas as medições a cada mudança. Para um diário (centenas a poucos
+  // milhares de linhas) é barato; trocar por envio só do que mudou se ficar lento.
+  const local = getMeasurements();
+  const rows = local
+    .filter((item) => isValidGlucose(item.glucoseValue))
+    .map((item) => toRow(item, userId));
+  const skipped = local.length - rows.length;
+  if (skipped)
+    console.warn(`[sync] ${skipped} medição(ões) fora de 20–600 mg/dL não foram enviadas.`);
+
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from("measurements").upsert(rows.slice(i, i + 500));
+    if (error) throw error;
+  }
+
+  const { data, error } = await supabase.from("measurements").select("id");
+  if (error) throw error;
+  const localIds = new Set(local.map((item) => item.id));
+  const removed = (data ?? []).map((row) => row.id).filter((id) => !localIds.has(id));
+  for (let i = 0; i < removed.length; i += 200) {
+    const { error: deleteError } = await supabase
+      .from("measurements")
+      .delete()
+      .in("id", removed.slice(i, i + 200));
+    if (deleteError) throw deleteError;
+  }
+}
+
+async function pushProfile(userId: string) {
+  const profile = getUserProfile();
+  const { error } = await supabase.from("profiles").upsert({
+    id: userId,
+    name: profile.name.trim() || null,
+    farm_name: profile.farmName.trim(),
+    diabetes_type: profile.diabetesType,
+    target_min: profile.targetMin,
+    target_max: profile.targetMax,
+    reminders: profile.reminders,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+
+async function pushGame(userId: string) {
+  const state: Record<string, Json> = {};
+  for (const key of GAME_KEYS) {
+    const value = readJson(key);
+    if (value !== null) state[key] = value as Json;
+  }
+  const { error } = await supabase
+    .from("game_state")
+    .upsert({ user_id: userId, state, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+async function pushDirty() {
+  const userId = currentUserId;
+  if (!userId || dirty.size === 0) return;
+  const sections = [...dirty];
+  dirty.clear();
+
+  try {
+    if (sections.includes("measurements")) await pushMeasurements(userId);
+    if (sections.includes("profile")) await pushProfile(userId);
+    if (sections.includes("game")) await pushGame(userId);
+    if (dirty.size === 0) localStorage.removeItem(PENDING_KEY);
+  } catch (error) {
+    // Mantém marcado para tentar de novo na próxima mudança ou quando a rede voltar.
+    sections.forEach((section) => dirty.add(section));
+    console.warn("[sync] Falha ao enviar, tentando de novo depois.", error);
+  }
+}
+
+export function flushSync() {
+  clearTimeout(pushTimer);
+  pushing = (pushing ?? Promise.resolve()).then(pushDirty);
+  return pushing;
+}
+
+function markDirty(section: Section) {
+  if (applyingRemote || !currentUserId) return;
+  dirty.add(section);
+  localStorage.setItem(PENDING_KEY, "1");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(flushSync, PUSH_DELAY_MS);
+}
+
+const onMeasurements = () => {
+  markDirty("measurements");
+  // Registrar mexe nos períodos premiados (game) mesmo quando não rende ATP.
+  markDirty("game");
+};
+const onProfile = () => markDirty("profile");
+const onGame = () => markDirty("game");
+const onOnline = () => void flushSync();
+
+// ---- download ----
+
+async function pull(userId: string, mergeLocal: boolean) {
+  const [measurementsResult, profileResult, gameResult] = await Promise.all([
+    supabase.from("measurements").select("*"),
+    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    supabase.from("game_state").select("state").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (measurementsResult.error) throw measurementsResult.error;
+  if (profileResult.error) throw profileResult.error;
+  if (gameResult.error) throw gameResult.error;
+
+  const remoteMeasurements = (measurementsResult.data ?? []).map(fromRow);
+  const remoteGame = gameResult.data?.state as Record<string, unknown> | undefined;
+  const remoteProfile = profileResult.data;
+  // farm_name só fica preenchido depois do primeiro envio do app.
+  const remoteProfileUsed = Boolean(remoteProfile?.farm_name);
+
+  let measurements = remoteMeasurements;
+  if (mergeLocal) {
+    // Dados feitos antes do login neste aparelho: junta com a nuvem sem duplicar.
+    const extras = getMeasurements()
+      .filter(
+        (item) =>
+          !remoteMeasurements.some((remote) => remote.id === item.id || sameReading(remote, item)),
+      )
+      .map((item) => (UUID_RE.test(item.id) ? item : { ...item, id: crypto.randomUUID() }));
+    measurements = [...remoteMeasurements, ...extras];
+    if (extras.length) dirty.add("measurements");
+  }
+  localStorage.setItem(MEASUREMENTS_KEY, JSON.stringify(measurements));
+
+  if (remoteProfile && (remoteProfileUsed || !mergeLocal)) {
+    localStorage.setItem(
+      PROFILE_STORAGE_KEY,
+      JSON.stringify({
+        name: remoteProfile.name ?? "",
+        farmName: remoteProfile.farm_name ?? "",
+        diabetesType: remoteProfile.diabetes_type,
+        targetMin: remoteProfile.target_min,
+        targetMax: remoteProfile.target_max,
+        reminders: remoteProfile.reminders,
+      }),
+    );
+  } else {
+    dirty.add("profile");
+  }
+
+  if (remoteGame && Object.keys(remoteGame).length > 0) {
+    for (const key of GAME_KEYS) {
+      if (key in remoteGame) localStorage.setItem(key, JSON.stringify(remoteGame[key]));
+      else localStorage.removeItem(key);
+    }
+  } else if (mergeLocal) {
+    dirty.add("game");
+  }
+
+  localStorage.setItem(OWNER_KEY, userId);
+  notifyAll();
+}
+
+export function clearLocalData() {
+  [...LOCAL_DATA_KEYS, OWNER_KEY, PENDING_KEY].forEach((key) => localStorage.removeItem(key));
+  notifyAll();
+}
+
+export async function startSync(userId: string) {
+  if (currentUserId === userId) return;
+  stopSync();
+
+  const owner = localStorage.getItem(OWNER_KEY);
+  if (owner && owner !== userId) clearLocalData();
+
+  currentUserId = userId;
+  ALL_EVENTS.forEach((name) => {
+    const handler =
+      name === MEASUREMENTS_CHANGED_EVENT
+        ? onMeasurements
+        : name === PROFILE_CHANGED_EVENT
+          ? onProfile
+          : onGame;
+    window.addEventListener(name, handler);
+  });
+  window.addEventListener("online", onOnline);
+
+  try {
+    // Mudanças deste aparelho que não chegaram a subir vão primeiro, para o download
+    // não apagá-las.
+    if (owner === userId && localStorage.getItem(PENDING_KEY)) {
+      dirty.add("measurements").add("profile").add("game");
+      await flushSync();
+      // Sem rede: fica com o que está no aparelho e tenta subir depois.
+      if (dirty.size > 0) return;
+    }
+    await pull(userId, owner !== userId);
+    await flushSync();
+  } catch (error) {
+    console.warn("[sync] Falha ao baixar os dados da nuvem.", error);
+  }
+}
+
+export function stopSync() {
+  clearTimeout(pushTimer);
+  window.removeEventListener(MEASUREMENTS_CHANGED_EVENT, onMeasurements);
+  window.removeEventListener(PROFILE_CHANGED_EVENT, onProfile);
+  GAME_EVENTS.forEach((name) => window.removeEventListener(name, onGame));
+  window.removeEventListener("online", onOnline);
+  currentUserId = null;
+  dirty.clear();
+}

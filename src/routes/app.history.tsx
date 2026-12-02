@@ -11,7 +11,12 @@ import {
 } from "@/components/cozy";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { importMeasurements } from "@/services/measurements";
-import type { Measurement, MeasurementInput, PeriodId } from "@/types/measurement";
+import {
+  isValidGlucose,
+  type Measurement,
+  type MeasurementInput,
+  type PeriodId,
+} from "@/types/measurement";
 import { getMonthKey, groupMeasurementsByDate } from "@/utils/measurementCalculations";
 
 export const Route = createFileRoute("/app/history")({
@@ -206,7 +211,8 @@ function EditMeasurementCard({
   const [insulinUnits, setInsulinUnits] = useState(measurement.insulinUnits ?? 0);
   const [notes, setNotes] = useState(measurement.notes ?? "");
   const glucoseValue = Number(glucose);
-  const canSave = Boolean(date) && Boolean(period) && glucoseValue > 0 && insulinUnits >= 0;
+  const canSave =
+    Boolean(date) && Boolean(period) && isValidGlucose(glucoseValue) && insulinUnits >= 0;
 
   return (
     <CozyCard className="p-4">

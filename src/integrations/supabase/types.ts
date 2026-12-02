@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      game_state: {
+        Row: { state: Json; updated_at: string; user_id: string }
+        Insert: { state?: Json; updated_at?: string; user_id: string }
+        Update: { state?: Json; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          expires_at: string | null
+          plan: string
+          status: string
+          store: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          plan?: string
+          status?: string
+          store?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          plan?: string
+          status?: string
+          store?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       measurements: {
         Row: {
           created_at: string
@@ -24,6 +57,8 @@ export type Database = {
           measured_at: string
           notes: string | null
           period: string
+          reward_granted: boolean
+          updated_at: string | null
           user_id: string
         }
         Insert: {
@@ -35,6 +70,8 @@ export type Database = {
           measured_at?: string
           notes?: string | null
           period: string
+          reward_granted?: boolean
+          updated_at?: string | null
           user_id: string
         }
         Update: {
@@ -46,6 +83,8 @@ export type Database = {
           measured_at?: string
           notes?: string | null
           period?: string
+          reward_granted?: boolean
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -55,8 +94,10 @@ export type Database = {
           birth_date: string | null
           created_at: string
           diabetes_type: string | null
+          farm_name: string | null
           id: string
           name: string | null
+          reminders: boolean
           target_max: number
           target_min: number
           updated_at: string
@@ -65,8 +106,10 @@ export type Database = {
           birth_date?: string | null
           created_at?: string
           diabetes_type?: string | null
+          farm_name?: string | null
           id: string
           name?: string | null
+          reminders?: boolean
           target_max?: number
           target_min?: number
           updated_at?: string
@@ -75,8 +118,10 @@ export type Database = {
           birth_date?: string | null
           created_at?: string
           diabetes_type?: string | null
+          farm_name?: string | null
           id?: string
           name?: string | null
+          reminders?: boolean
           target_max?: number
           target_min?: number
           updated_at?: string
@@ -88,7 +133,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

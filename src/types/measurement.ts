@@ -33,6 +33,14 @@ export type MeasurementInput = Omit<
   glucose?: number;
 };
 
+// Faixa que glicosímetros leem (abaixo é LO, acima é HI). O banco aplica o mesmo limite.
+export const GLUCOSE_MIN = 20;
+export const GLUCOSE_MAX = 600;
+
+export function isValidGlucose(value: number) {
+  return Number.isInteger(value) && value >= GLUCOSE_MIN && value <= GLUCOSE_MAX;
+}
+
 export const TARGET_MIN = 70;
 export const TARGET_MAX = 180;
 

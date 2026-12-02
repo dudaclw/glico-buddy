@@ -14,15 +14,9 @@ import {
   Sunset,
   Utensils,
 } from "lucide-react";
+import { useProfile } from "@/hooks/useProfile";
 import { cn } from "@/lib/utils";
-import {
-  getPeriodLabel,
-  periods,
-  TARGET_MAX,
-  TARGET_MIN,
-  type Measurement,
-  type PeriodId,
-} from "@/types/measurement";
+import { getPeriodLabel, periods, type Measurement, type PeriodId } from "@/types/measurement";
 
 type GlucoseStatus = "low" | "ideal" | "high";
 
@@ -47,14 +41,14 @@ const statusClasses: Record<GlucoseStatus, string> = {
   high: "border-[#f1a85f] bg-[#FFC48C] text-[#75451b]",
 };
 
-function getGlucoseStatus(value: number): GlucoseStatus {
-  if (value < TARGET_MIN) return "low";
-  if (value > TARGET_MAX) return "high";
+function getGlucoseStatus(value: number, min: number, max: number): GlucoseStatus {
+  if (value < min) return "low";
+  if (value > max) return "high";
   return "ideal";
 }
 
 function getStatusLabel(status: GlucoseStatus) {
-  if (status === "low") return "Hipo";
+  if (status === "low") return "Baixa";
   if (status === "high") return "Alta";
   return "Ideal";
 }
@@ -120,7 +114,8 @@ export function PixelMascot({ className }: { className?: string }) {
 }
 
 export function GlucoseStatusBadge({ value }: { value: number }) {
-  const status = getGlucoseStatus(value);
+  const { profile } = useProfile();
+  const status = getGlucoseStatus(value, profile.targetMin, profile.targetMax);
   return (
     <span
       className={cn(

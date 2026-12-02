@@ -25,7 +25,8 @@ import {
 } from "recharts";
 import { CozyCard, StatCard } from "@/components/cozy";
 import { useMeasurements } from "@/hooks/useMeasurements";
-import { TARGET_MAX, TARGET_MIN, type Measurement } from "@/types/measurement";
+import { useProfile } from "@/hooks/useProfile";
+import type { Measurement } from "@/types/measurement";
 import {
   CHART_RANGE_OPTIONS,
   type ChartRangeOption,
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/app/reports")({
 
 function Reports() {
   const { measurements } = useMeasurements();
+  const { profile } = useProfile();
   const summary = getMeasurementSummary(measurements);
   const [chartRange, setChartRange] = useState<ChartRangeOption>("7d");
   const chartMeasurements = useMemo(
@@ -153,7 +155,12 @@ function Reports() {
                   domain={[40, 230]}
                   tick={{ fontSize: 10, fill: "#7c6242", fontWeight: 800 }}
                 />
-                <ReferenceArea y1={TARGET_MIN} y2={TARGET_MAX} fill="#B8E986" fillOpacity={0.25} />
+                <ReferenceArea
+                  y1={profile.targetMin}
+                  y2={profile.targetMax}
+                  fill="#B8E986"
+                  fillOpacity={0.25}
+                />
                 <Tooltip
                   contentStyle={{
                     background: "#FFF7E6",

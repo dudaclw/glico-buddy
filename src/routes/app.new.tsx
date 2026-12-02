@@ -6,7 +6,7 @@ import { FarmFeedbackModal } from "@/components/farm";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { progressFarmPlantsAfterGlucoseRecord } from "@/services/farm";
 import type { FarmAdvanceResult } from "@/types/farm";
-import type { PeriodId } from "@/types/measurement";
+import { GLUCOSE_MAX, GLUCOSE_MIN, isValidGlucose, type PeriodId } from "@/types/measurement";
 import { formatDateKey } from "@/utils/measurementCalculations";
 
 export const Route = createFileRoute("/app/new")({
@@ -35,8 +35,8 @@ function NewMeasurement() {
     const errors: string[] = [];
     if (!glucose) {
       errors.push("Informe a glicemia em mg/dL.");
-    } else if (!Number.isFinite(glucoseValue) || glucoseValue <= 0) {
-      errors.push("Glicemia deve ser um número positivo.");
+    } else if (!isValidGlucose(glucoseValue)) {
+      errors.push(`Glicemia deve ficar entre ${GLUCOSE_MIN} e ${GLUCOSE_MAX} mg/dL.`);
     }
     if (!period) errors.push("Escolha o período do dia.");
     if (!date) errors.push("Informe a data da medição.");
@@ -123,9 +123,9 @@ function NewMeasurement() {
             </div>
           )}
         </div>
-        {glucose && glucoseValue <= 0 && (
+        {glucose && !isValidGlucose(glucoseValue) && (
           <p className="mt-2 text-sm font-bold text-[#9a5f21]">
-            Glicemia deve ser um número positivo.
+            Glicemia deve ficar entre {GLUCOSE_MIN} e {GLUCOSE_MAX} mg/dL.
           </p>
         )}
       </CozyCard>
@@ -187,7 +187,8 @@ function NewMeasurement() {
           <InsulinStepper value={insulinUnits} onChange={setInsulinUnits} />
         </div>
         <p className="mt-2 text-xs font-bold text-[#8a6b45]">
-          Use zero se nenhuma unidade foi aplicada.
+          Use zero se nenhuma unidade foi aplicada. O app só registra: a dose é definida com sua
+          equipe de saúde.
         </p>
       </CozyCard>
 

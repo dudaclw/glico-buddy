@@ -1,4 +1,9 @@
-import type { Measurement, MeasurementInput, PeriodId } from "@/types/measurement";
+import {
+  isValidGlucose,
+  type Measurement,
+  type MeasurementInput,
+  type PeriodId,
+} from "@/types/measurement";
 import { claimGlucoseRecordReward } from "@/services/rewards";
 
 export const STORAGE_KEY = "glicotrack_measurements";
@@ -100,8 +105,7 @@ function normalizeImportItem(value: unknown): MeasurementInput | null {
     !isDateKey(item.date) ||
     !isTimeKey(item.time) ||
     !isPeriodId(item.period) ||
-    !Number.isFinite(glucoseValue) ||
-    glucoseValue <= 0 ||
+    !isValidGlucose(glucoseValue) ||
     (insulinUnits !== undefined && (!Number.isFinite(insulinUnits) || insulinUnits < 0))
   ) {
     return null;

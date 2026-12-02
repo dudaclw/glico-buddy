@@ -124,6 +124,8 @@ function getRewardedSlots(): string[] {
 // Registros que já existiam contam como pagos (cobre quem tinha dados antes).
 // Só leituras dentro do alvo rendem ATP, mas a fora do alvo ainda ocupa o
 // período: apagar e trocar por um valor "bom" não paga.
+// O alvo do ATP é fixo (70–180) de propósito: se usasse a meta do perfil, bastaria
+// alargar a meta para ganhar ATP em qualquer leitura.
 export function claimGlucoseRecordReward(record: Measurement, existingRecords: Measurement[]) {
   const rewardedSlots = getRewardedSlots();
   const claimed = new Set([...rewardedSlots, ...existingRecords.map(getRecordSlot)]);

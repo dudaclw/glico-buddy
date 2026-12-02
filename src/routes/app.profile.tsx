@@ -1,22 +1,41 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, ChevronRight, Moon, Palette, ShieldCheck, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Bell, LogOut, Moon, Palette, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { CozyCard, PixelMascot } from "@/components/cozy";
 import { useProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
-import { DEFAULT_FARM_NAME } from "@/services/profile";
+import { authEnabled, useAuth } from "@/lib/auth";
+import {
+  areValidTargets,
+  DEFAULT_FARM_NAME,
+  DIABETES_TYPES,
+  TARGET_LIMIT_MAX,
+  TARGET_LIMIT_MIN,
+  type DiabetesType,
+} from "@/services/profile";
 
 export const Route = createFileRoute("/app/profile")({
   component: Profile,
 });
 
 function Profile() {
-  const [name, setName] = useState("");
-  const [diabetesType, setDiabetesType] = useState("Tipo 1");
-  const [targetMin, setTargetMin] = useState("70");
-  const [targetMax, setTargetMax] = useState("180");
-  const [reminders, setReminders] = useState(true);
   const { profile, setProfile } = useProfile();
+  // As metas ficam como texto enquanto a pessoa digita e só são salvas ao sair do campo.
+  const [targetMin, setTargetMin] = useState(String(profile.targetMin));
+  const [targetMax, setTargetMax] = useState(String(profile.targetMax));
+  const targetsValid = areValidTargets(Number(targetMin), Number(targetMax));
+
+  useEffect(() => {
+    setTargetMin(String(profile.targetMin));
+    setTargetMax(String(profile.targetMax));
+  }, [profile.targetMin, profile.targetMax]);
+
+  const commitTargets = () => {
+    if (targetsValid) {
+      setProfile({ ...profile, targetMin: Number(targetMin), targetMax: Number(targetMax) });
+    }
+  };
   const { theme, setTheme } = useTheme();
 
   return (
@@ -44,8 +63,8 @@ function Profile() {
         <div className="space-y-3">
           <Field label="Nome">
             <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+              value={profile.name}
+              onChange={(event) => setProfile({ ...profile, name: event.target.value })}
               placeholder="Seu nome"
               className="cozy-input"
             />
@@ -65,15 +84,15 @@ function Profile() {
           </Field>
           <Field label="Tipo de diabetes">
             <select
-              value={diabetesType}
-              onChange={(event) => setDiabetesType(event.target.value)}
+              value={profile.diabetesType}
+              onChange={(event) =>
+                setProfile({ ...profile, diabetesType: event.target.value as DiabetesType })
+              }
               className="cozy-input"
             >
-              <option>Tipo 1</option>
-              <option>Tipo 2</option>
-              <option>Gestacional</option>
-              <option>LADA</option>
-              <option>Outro</option>
+              {DIABETES_TYPES.map((type) => (
+                <option key={type}>{type}</option>
+              ))}
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
@@ -82,6 +101,7 @@ function Profile() {
                 inputMode="numeric"
                 value={targetMin}
                 onChange={(event) => setTargetMin(event.target.value.replace(/\D/g, ""))}
+                onBlur={commitTargets}
                 className="cozy-input"
               />
             </Field>
@@ -90,10 +110,16 @@ function Profile() {
                 inputMode="numeric"
                 value={targetMax}
                 onChange={(event) => setTargetMax(event.target.value.replace(/\D/g, ""))}
+                onBlur={commitTargets}
                 className="cozy-input"
               />
             </Field>
           </div>
+          <p className={`text-xs font-bold ${targetsValid ? "text-[#8a6b45]" : "text-[#b4532a]"}`}>
+            {targetsValid
+              ? "Defina as metas com sua equipe de saúde. Elas mudam só as cores e o gráfico."
+              : `Use valores entre ${TARGET_LIMIT_MIN} e ${TARGET_LIMIT_MAX} mg/dL, com a mínima menor que a máxima.`}
+          </p>
         </div>
       </CozyCard>
 
@@ -106,8 +132,8 @@ function Profile() {
           icon={<Bell className="h-5 w-5" />}
           label="Lembretes visuais"
           helper="Missões aparecem no início"
-          active={reminders}
-          onClick={() => setReminders((value) => !value)}
+          active={profile.reminders}
+          onClick={() => setProfile({ ...profile, reminders: !profile.reminders })}
         />
         <SettingRow
           icon={<Moon className="h-5 w-5" />}
@@ -118,18 +144,21 @@ function Profile() {
         />
       </CozyCard>
 
+      {authEnabled && <AccountCard />}
+
       <CozyCard variant="sky">
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#B8E986] text-[#315b25]">
             <ShieldCheck className="h-6 w-6" />
           </span>
           <div className="flex-1">
-            <h2 className="text-base font-black">Protótipo local</h2>
+            <h2 className="text-base font-black">Aviso importante</h2>
             <p className="text-xs font-bold text-[#6a7f91]">
-              Sem login e sem banco de dados nesta fase.
+              O Glico Buddy é um diário pessoal, não um dispositivo médico. Ele não dá orientação
+              clínica nem calcula doses. Decisões sobre o tratamento são com sua equipe de saúde. Em
+              caso de hipoglicemia ou mal-estar, siga seu plano de emergência.
             </p>
           </div>
-          <ChevronRight className="h-5 w-5 text-[#6a7f91]" />
         </div>
       </CozyCard>
     </div>
@@ -185,5 +214,52 @@ function SettingRow({
         />
       </span>
     </button>
+  );
+}
+
+function AccountCard() {
+  const { user, signOut, deleteAccount } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  async function confirmDelete() {
+    const ok = window.confirm(
+      "Excluir sua conta apaga para sempre todas as medições, o perfil e a fazenda. Não dá para desfazer. Continuar?",
+    );
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteAccount();
+      toast.success("Conta e dados excluídos.");
+    } catch {
+      toast.error("Não foi possível excluir agora. Tente de novo com internet.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <CozyCard>
+      <h2 className="text-base font-black">Conta</h2>
+      <p className="mt-1 break-all text-xs font-bold text-[#8a6b45]">{user?.email}</p>
+      <div className="mt-3 grid gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void signOut()}
+          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#dcbf8b] bg-[#fffdf4] px-4 py-3 text-sm font-black text-[#6f5738] disabled:opacity-60"
+        >
+          <LogOut className="h-4 w-4" />
+          Sair
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void confirmDelete()}
+          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#e3a48a] bg-[#fff1ea] px-4 py-3 text-sm font-black text-[#a2412a] disabled:opacity-60"
+        >
+          <Trash2 className="h-4 w-4" />
+          Excluir conta e dados
+        </button>
+      </div>
+    </CozyCard>
   );
 }

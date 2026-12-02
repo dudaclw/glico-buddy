@@ -11,6 +11,7 @@ import {
 import { FarmDashboardCard } from "@/components/farm";
 import { useFarm } from "@/hooks/useFarm";
 import { useMeasurements } from "@/hooks/useMeasurements";
+import { useProfile } from "@/hooks/useProfile";
 import { useRewards } from "@/hooks/useRewards";
 import { useStreak } from "@/hooks/useStreak";
 import { periods } from "@/types/measurement";
@@ -30,6 +31,7 @@ function getGreeting() {
 
 function Dashboard() {
   const { measurements } = useMeasurements();
+  const { profile } = useProfile();
   const { farm } = useFarm();
   const { rewards } = useRewards();
   const { streak, claimRewards } = useStreak(measurements);
@@ -182,25 +184,27 @@ function Dashboard() {
         <ChevronRight className="h-7 w-7" strokeWidth={3} />
       </Link>
 
-      <CozyCard className="mb-2">
-        <div className="flex items-center gap-2">
-          <CalendarCheck2 className="h-5 w-5 text-[#5e8e57]" />
-          <h2 className="text-base font-black">Próximas missões</h2>
-        </div>
-        <div className="mt-3 grid gap-2">
-          {nextMissions.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between rounded-2xl bg-[#fffdf4] px-3 py-3 text-sm font-black text-[#6f5738]"
-            >
-              <span>{item.label}</span>
-              <span className="rounded-full bg-[#dff3c8] px-3 py-1 text-xs text-[#4d7d38]">
-                pendente
-              </span>
-            </div>
-          ))}
-        </div>
-      </CozyCard>
+      {profile.reminders && (
+        <CozyCard className="mb-2">
+          <div className="flex items-center gap-2">
+            <CalendarCheck2 className="h-5 w-5 text-[#5e8e57]" />
+            <h2 className="text-base font-black">Próximas missões</h2>
+          </div>
+          <div className="mt-3 grid gap-2">
+            {nextMissions.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between rounded-2xl bg-[#fffdf4] px-3 py-3 text-sm font-black text-[#6f5738]"
+              >
+                <span>{item.label}</span>
+                <span className="rounded-full bg-[#dff3c8] px-3 py-1 text-xs text-[#4d7d38]">
+                  pendente
+                </span>
+              </div>
+            ))}
+          </div>
+        </CozyCard>
+      )}
     </div>
   );
 }
