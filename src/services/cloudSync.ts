@@ -304,6 +304,11 @@ async function pull(userId: string, mergeLocal: boolean) {
   notifyAll();
 }
 
+/** Já baixou os dados desta conta neste aparelho? Antes disso o perfil local pode estar vazio. */
+export function hasPulledFor(userId: string) {
+  return localStorage.getItem(OWNER_KEY) === userId;
+}
+
 export function clearLocalData() {
   [...LOCAL_DATA_KEYS, OWNER_KEY, PENDING_KEY].forEach((key) => localStorage.removeItem(key));
   notifyAll();
