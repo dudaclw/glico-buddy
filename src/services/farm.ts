@@ -2,6 +2,7 @@ import {
   FARM_MAX_PLOT_COUNT,
   FARM_PLOT_COUNT,
   getFarmPlantStage,
+  getPlantHealth,
   getNextPlotPrice,
   type Farm,
   type FarmAdvanceResult,
@@ -106,6 +107,8 @@ function normalizePlant(value: unknown): FarmPlant | null {
     stage: stage as FarmPlantStage,
     plantedAt: item.plantedAt,
     completedAt: typeof item.completedAt === "string" ? item.completedAt : undefined,
+    lastWateredAt: typeof item.lastWateredAt === "string" ? item.lastWateredAt : undefined,
+    diedAt: typeof item.diedAt === "string" ? item.diedAt : undefined,
   };
 }
 
@@ -363,6 +366,33 @@ export function harvestPlot(plotId: string): FarmPlantingResult {
   };
 }
 
+export function removeDeadPlant(plotId: string): FarmPlantingResult {
+  const farm = getFarm();
+  const plot = farm.plots.find((currentPlot) => currentPlot.id === plotId);
+  const plant = plot?.plantId ? farm.plants.find((item) => item.id === plot.plantId) : undefined;
+
+  if (!plot || !plant || getPlantHealth(plant) !== "dead") {
+    return { success: false, message: "Esta planta ainda está viva.", farm };
+  }
+
+  const nextFarm: Farm = {
+    ...farm,
+    plots: farm.plots.map((currentPlot) =>
+      currentPlot.id === plotId
+        ? { id: currentPlot.id, plantId: null, status: "empty" }
+        : currentPlot,
+    ),
+    plants: farm.plants.filter((item) => item.id !== plant.id),
+  };
+  saveFarm(nextFarm);
+
+  return {
+    success: true,
+    message: `${plant.name} secou sem água. O canteiro está livre para plantar de novo.`,
+    farm: nextFarm,
+  };
+}
+
 export function progressFarmPlantsAfterGlucoseRecord(): FarmAdvanceResult {
   const farm = getFarm();
   const now = new Date().toISOString();
@@ -370,6 +400,8 @@ export function progressFarmPlantsAfterGlucoseRecord(): FarmAdvanceResult {
   const completedPlants: FarmPlant[] = [];
   const plants = farm.plants.map((plant) => {
     if (plant.stage === "completed") return plant;
+    // Morta não volta: a água chegou tarde demais.
+    if (getPlantHealth(plant) === "dead") return { ...plant, diedAt: plant.diedAt ?? now };
 
     const nextGrowth = Math.min(plant.currentGrowth + 1, plant.growthRequiredRecords);
     const nextStage = getFarmPlantStage(nextGrowth, plant.growthRequiredRecords);
@@ -377,6 +409,7 @@ export function progressFarmPlantsAfterGlucoseRecord(): FarmAdvanceResult {
       ...plant,
       currentGrowth: nextGrowth,
       stage: nextStage,
+      lastWateredAt: now,
       completedAt: nextStage === "completed" ? (plant.completedAt ?? now) : plant.completedAt,
     };
 

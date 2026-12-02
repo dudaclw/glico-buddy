@@ -14,7 +14,7 @@ export function BottomNav() {
   const location = useLocation();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#8b613b] bg-[#FFF7E6]/95 shadow-[0_-10px_30px_rgba(95,63,35,0.16)] backdrop-blur safe-bottom">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/90 backdrop-blur-xl safe-bottom">
       <div className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 pt-2">
         {items.map((item) => {
           const active = location.pathname === item.to;
@@ -24,13 +24,13 @@ export function BottomNav() {
               key={item.to}
               to={item.to}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[10px] font-black transition active:scale-95",
+                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-semibold transition active:scale-95",
                 active
-                  ? "bg-[#F7D66B] text-[#5f3f23] shadow-tile"
-                  : "text-[#7c6242] hover:bg-[#fff0c8]",
+                  ? "bg-secondary text-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className="h-5 w-5" strokeWidth={2.6} />
+              <Icon className="h-5 w-5" strokeWidth={2.2} />
               <span className="leading-none">{item.label}</span>
             </Link>
           );

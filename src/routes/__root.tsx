@@ -35,7 +35,7 @@ const THEME_INIT_SCRIPT = `
 
   if (colorScheme) colorScheme.content = theme === "dark" ? "dark" : "only light";
   if (supportedSchemes) supportedSchemes.content = theme === "dark" ? "dark" : "light";
-  if (themeColor) themeColor.content = theme === "dark" ? "#1E1B16" : "#8CCAF7";
+  if (themeColor) themeColor.content = theme === "dark" ? "#07142A" : "#FBF6EF";
 })();
 `;
 
@@ -88,14 +88,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "only light" },
       { name: "supported-color-schemes", content: "light" },
-      { name: "theme-color", content: "#8CCAF7" },
-      { title: "dailyglico — diário glicêmico cozy" },
+      { name: "theme-color", content: "#FBF6EF" },
+      { title: "NIVELO — A vida não para. Seu cuidado também não." },
       {
         name: "description",
-        content: "Diário mobile-first para registro glicêmico rápido e acolhedor.",
+        content: "Acompanhe glicemia e indicadores do dia a dia. Cada nível conta.",
       },
-      { property: "og:title", content: "DailyGlico" },
-      { property: "og:description", content: "Diário de glicemia simples, cozy e prático." },
+      { property: "og:title", content: "NIVELO" },
+      { property: "og:description", content: "A vida não para. Seu cuidado também não." },
       { property: "og:type", content: "website" },
     ],
     links: [
@@ -104,8 +104,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap",
       },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),

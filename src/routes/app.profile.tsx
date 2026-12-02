@@ -43,21 +43,23 @@ function Profile() {
     <div className="space-y-4 pt-2">
       <header className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-black uppercase tracking-wide text-[#5e8e57]">Perfil</p>
-          <h1 className="text-3xl font-black text-[#4a3828]">Minha fazenda</h1>
-          <p className="mt-1 text-sm font-bold text-[#7c6242]">Ajustes simples para seu diário.</p>
+          <p className="text-sm font-bold text-primary">Perfil</p>
+          <h1 className="text-3xl font-bold text-foreground">Minha fazenda</h1>
+          <p className="mt-1 text-sm font-bold text-muted-foreground">
+            Ajustes simples para seu diário.
+          </p>
         </div>
         <PixelMascot className="scale-90" />
       </header>
 
       <CozyCard>
         <div className="mb-4 flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F7D66B] text-[#765739]">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-muted-foreground">
             <UserRound className="h-6 w-6" />
           </span>
           <div>
-            <h2 className="text-lg font-black">Dados do jogador</h2>
-            <p className="text-xs font-bold text-[#8a6b45]">Informações locais do diário</p>
+            <h2 className="text-lg font-bold">Dados do jogador</h2>
+            <p className="text-xs font-bold text-muted-foreground">Informações locais do diário</p>
           </div>
         </div>
 
@@ -116,7 +118,9 @@ function Profile() {
               />
             </Field>
           </div>
-          <p className={`text-xs font-bold ${targetsValid ? "text-[#8a6b45]" : "text-[#b4532a]"}`}>
+          <p
+            className={`text-xs font-bold ${targetsValid ? "text-muted-foreground" : "text-destructive"}`}
+          >
             {targetsValid
               ? "Defina as metas com sua equipe de saúde. Elas mudam só as cores e o gráfico."
               : `Use valores entre ${TARGET_LIMIT_MIN} e ${TARGET_LIMIT_MAX} mg/dL, com a mínima menor que a máxima.`}
@@ -125,7 +129,7 @@ function Profile() {
       </CozyCard>
 
       <CozyCard variant="grass">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[#375629]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
           <Palette className="h-5 w-5" />
           Configurações visuais
         </h2>
@@ -151,15 +155,15 @@ function Profile() {
 
       <CozyCard variant="sky">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#B8E986] text-[#315b25]">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-success text-foreground">
             <ShieldCheck className="h-6 w-6" />
           </span>
           <div className="flex-1">
-            <h2 className="text-base font-black">Aviso importante</h2>
-            <p className="text-xs font-bold text-[#6a7f91]">
-              O Glico Buddy é um diário pessoal, não um dispositivo médico. Ele não dá orientação
-              clínica nem calcula doses. Decisões sobre o tratamento são com sua equipe de saúde. Em
-              caso de hipoglicemia ou mal-estar, siga seu plano de emergência.
+            <h2 className="text-base font-bold">Aviso importante</h2>
+            <p className="text-xs font-bold text-muted-foreground">
+              O NIVELO é um diário pessoal, não um dispositivo médico. Ele não dá orientação clínica
+              nem calcula doses. Decisões sobre o tratamento são com sua equipe de saúde. Em caso de
+              hipoglicemia ou mal-estar, siga seu plano de emergência.
             </p>
           </div>
         </div>
@@ -171,9 +175,7 @@ function Profile() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[#7c6242]">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs font-bold text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -196,22 +198,22 @@ function SettingRow({
     <button
       type="button"
       onClick={onClick}
-      className="mb-2 flex w-full items-center gap-3 rounded-2xl border-2 border-[#b6d795] bg-[#fffdf4] p-3 text-left shadow-tile active:scale-[0.99]"
+      className="mb-2 flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-tile active:scale-[0.99]"
     >
-      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#F7D66B] text-[#765739]">
+      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent text-muted-foreground">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-black text-[#4a3828]">{label}</span>
-        <span className="block text-xs font-bold text-[#8a6b45]">{helper}</span>
+        <span className="block text-sm font-bold text-foreground">{label}</span>
+        <span className="block text-xs font-bold text-muted-foreground">{helper}</span>
       </span>
       <span
-        className={`relative h-8 w-14 rounded-full border-2 transition ${
-          active ? "border-[#5e8e57] bg-[#7CC576]" : "border-[#d2b17e] bg-[#e8d4ad]"
+        className={`relative h-8 w-14 rounded-full border transition ${
+          active ? "border-primary bg-primary" : "border-border bg-muted"
         }`}
       >
         <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-[#FFF7E6] shadow-tile transition ${
+          className={`absolute top-0.5 h-6 w-6 rounded-full bg-card shadow-tile transition ${
             active ? "left-6" : "left-0.5"
           }`}
         />
@@ -241,14 +243,14 @@ function AccountCard() {
 
   return (
     <CozyCard>
-      <h2 className="text-base font-black">Conta</h2>
-      <p className="mt-1 break-all text-xs font-bold text-[#8a6b45]">{user?.email}</p>
+      <h2 className="text-base font-bold">Conta</h2>
+      <p className="mt-1 break-all text-xs font-bold text-muted-foreground">{user?.email}</p>
       <div className="mt-3 grid gap-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => void signOut()}
-          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#dcbf8b] bg-[#fffdf4] px-4 py-3 text-sm font-black text-[#6f5738] disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-bold text-muted-foreground disabled:opacity-60"
         >
           <LogOut className="h-4 w-4" />
           Sair
@@ -257,7 +259,7 @@ function AccountCard() {
           type="button"
           disabled={busy}
           onClick={() => void confirmDelete()}
-          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#e3a48a] bg-[#fff1ea] px-4 py-3 text-sm font-black text-[#a2412a] disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive disabled:opacity-60"
         >
           <Trash2 className="h-4 w-4" />
           Excluir conta e dados

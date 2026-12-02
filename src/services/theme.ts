@@ -35,7 +35,7 @@ export function applyTheme(theme: AppTheme) {
 
   updateMeta("color-scheme", isDark ? "dark" : "only light");
   updateMeta("supported-color-schemes", isDark ? "dark" : "light");
-  updateMeta("theme-color", isDark ? "#1E1B16" : "#8CCAF7");
+  updateMeta("theme-color", isDark ? "#07142A" : "#FBF6EF");
 
   if (canUseStorage()) {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);

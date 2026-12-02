@@ -1,12 +1,12 @@
 {
-  "name": "dailyglico",
-  "short_name": "dailyglico",
-  "description": "Diário glicêmico cozy e mobile-first",
+  "name": "NIVELO",
+  "short_name": "NIVELO",
+  "description": "A vida não para. Seu cuidado também não.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FFF7E6",
-  "theme_color": "#8CCAF7",
+  "background_color": "#FBF6EF",
+  "theme_color": "#073B8C",
   "orientation": "portrait",
   "icons": [
     {

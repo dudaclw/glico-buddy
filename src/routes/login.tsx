@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { CozyCard, PixelMascot } from "@/components/cozy";
+import { CozyCard } from "@/components/cozy";
+import { NiveloLogo } from "@/components/NiveloMark";
 import { supabase } from "@/integrations/supabase/client";
 import { authEnabled, useAuth } from "@/lib/auth";
 
@@ -74,28 +75,24 @@ function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-farm px-4 pt-16 text-[#4a3828]">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-48 bg-sky-pixels" />
+    <div className="min-h-screen bg-farm px-4 pt-16 text-foreground">
       <main className="relative mx-auto max-w-md space-y-4">
         <header className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-black uppercase tracking-wide text-[#5e8e57]">Glico Buddy</p>
-            <h1 className="text-3xl font-black">
-              {mode === "signin" ? "Bem-vinda(o) de volta" : "Criar sua fazenda"}
+            <NiveloLogo />
+            <h1 className="mt-4 text-3xl font-bold">
+              {mode === "signin" ? "Bem-vinda(o) de volta" : "Criar sua conta"}
             </h1>
-            <p className="mt-1 text-sm font-bold text-[#7c6242]">
-              Seu diário fica salvo na nuvem e aparece em qualquer aparelho.
+            <p className="mt-1 text-sm font-bold text-muted-foreground">
+              A vida não para. Seu cuidado também não.
             </p>
           </div>
-          <PixelMascot className="scale-90" />
         </header>
 
         <CozyCard>
           <form onSubmit={submit} className="space-y-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[#7c6242]">
-                E-mail
-              </span>
+              <span className="mb-1 block text-xs font-bold text-muted-foreground">E-mail</span>
               <input
                 type="email"
                 required
@@ -106,9 +103,7 @@ function Login() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[#7c6242]">
-                Senha
-              </span>
+              <span className="mb-1 block text-xs font-bold text-muted-foreground">Senha</span>
               <input
                 type="password"
                 required
@@ -121,28 +116,28 @@ function Login() {
             </label>
 
             {mode === "signup" && (
-              <label className="flex items-start gap-2 text-xs font-bold text-[#7c6242]">
+              <label className="flex items-start gap-2 text-xs font-bold text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(event) => setConsent(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#5e8e57]"
+                  className="mt-0.5 h-4 w-4 accent-primary"
                 />
                 <span>
-                  Autorizo o Glico Buddy a guardar minhas medições de glicemia e insulina, que são
-                  dados de saúde, só para mostrar meu diário. Posso excluir a conta e os dados a
-                  qualquer momento no Perfil.
+                  Autorizo o NIVELO a guardar minhas medições de glicemia e insulina, que são dados
+                  de saúde, só para mostrar meu diário. Posso excluir a conta e os dados a qualquer
+                  momento no Perfil.
                 </span>
               </label>
             )}
 
-            {error && <p className="text-sm font-bold text-[#b4532a]">{error}</p>}
-            {info && <p className="text-sm font-bold text-[#4d7d38]">{info}</p>}
+            {error && <p className="text-sm font-bold text-destructive">{error}</p>}
+            {info && <p className="text-sm font-bold text-primary">{info}</p>}
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-2xl border-2 border-[#5e8e57] bg-[#7CC576] px-4 py-3 text-base font-black text-[#1f3d17] shadow-cozy active:scale-[0.99] disabled:opacity-60"
+              className="w-full rounded-2xl border border-primary bg-primary px-4 py-3 text-base font-bold text-primary-foreground shadow-cozy active:scale-[0.99] disabled:opacity-60"
             >
               {busy ? "Aguarde..." : mode === "signin" ? "Entrar" : "Criar conta"}
             </button>
@@ -156,7 +151,7 @@ function Login() {
             setError("");
             setInfo("");
           }}
-          className="w-full text-center text-sm font-black text-[#5e8e57] underline"
+          className="w-full text-center text-sm font-bold text-primary underline"
         >
           {mode === "signin" ? "Ainda não tenho conta" : "Já tenho conta"}
         </button>

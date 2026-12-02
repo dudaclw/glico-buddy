@@ -105,7 +105,7 @@ function Onboarding() {
             <div className="flex justify-center">
               <PixelMascot />
             </div>
-            <h1 className="text-2xl font-black">Bem-vindo(a) ao Glico Buddy</h1>
+            <h1 className="text-2xl font-black">Bem-vindo(a) ao NIVELO</h1>
             <p className="text-sm font-bold text-muted-foreground">
               Registre sua glicemia e cuide da sua fazenda. Cada registro faz as plantas crescerem.
             </p>
@@ -140,7 +140,7 @@ function Onboarding() {
               </li>
             </ul>
             <p className="rounded-2xl bg-secondary p-3 text-xs font-bold">
-              O Glico Buddy não é dispositivo médico e não substitui sua equipe de saúde.
+              O NIVELO não é dispositivo médico e não substitui sua equipe de saúde.
             </p>
             <label className="flex items-start gap-2 text-sm font-bold">
               <input

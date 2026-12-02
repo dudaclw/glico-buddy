@@ -13,7 +13,8 @@ export const Route = createFileRoute("/app")({
 
 function AppLayout() {
   const location = useLocation();
-  const showFarmButton = location.pathname !== "/app/farm";
+  // Na tela inicial o card da fazenda já tem o atalho, e o botão cobriria o ATP.
+  const showFarmButton = !["/app/farm", "/app", "/app/"].includes(location.pathname);
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
@@ -33,22 +34,22 @@ function AppLayout() {
   // A sessão fica no aparelho, então a checagem é no cliente (no SSR, loading é true).
   if (authEnabled && (loading || !user)) {
     return (
-      <div className="grid min-h-screen place-items-center bg-farm">
-        <PixelMascot />
+      <div className="grid min-h-screen place-content-center justify-items-center gap-3 bg-farm">
+        <PixelMascot className="h-14 animate-bounce-soft" />
+        <p className="text-sm font-medium text-muted-foreground">Continue em movimento!</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-farm pb-28 text-[#4a3828]">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-48 bg-sky-pixels" />
+    <div className="min-h-screen bg-farm pb-28 text-foreground">
       {showFarmButton && (
         <Link
           to="/app/farm"
-          className="fixed right-4 top-4 z-30 grid h-12 w-12 place-items-center rounded-2xl border-2 border-[#8b613b] bg-[#F7D66B] text-[#5f3f23] shadow-cozy active:scale-95"
+          className="fixed right-4 top-4 z-30 grid h-12 w-12 place-items-center rounded-full border border-border bg-card text-primary shadow-cozy active:scale-95"
           aria-label="Abrir Fazenda da Saúde"
         >
-          <Sprout className="h-6 w-6" strokeWidth={3} />
+          <Sprout className="h-6 w-6" strokeWidth={2.2} />
         </Link>
       )}
       <main className="relative mx-auto min-h-screen max-w-md px-4 pt-16">
