@@ -3,6 +3,7 @@ import { Bell, LogOut, Moon, Palette, ShieldCheck, Trash2, UserRound } from "luc
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { CozyCard, PixelMascot } from "@/components/cozy";
+import { HealthRecordCard } from "@/components/HealthRecordCard";
 import { useProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
 import { authEnabled, useAuth } from "@/lib/auth";
@@ -143,6 +144,8 @@ function Profile() {
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         />
       </CozyCard>
+
+      <HealthRecordCard />
 
       {authEnabled && <AccountCard />}
 
