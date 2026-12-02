@@ -9,6 +9,7 @@ import {
   StatCard,
 } from "@/components/cozy";
 import { FarmDashboardCard } from "@/components/farm";
+import { HealthPrompt } from "@/components/HealthPrompt";
 import { useFarm } from "@/hooks/useFarm";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
@@ -66,33 +67,33 @@ function Dashboard() {
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-4 pt-2">
         <div>
-          <p className="text-sm font-black uppercase tracking-wide text-[#5e8e57]">{greeting}</p>
-          <h1 className="mt-1 text-3xl font-black leading-tight text-[#4a3828]">
-            Fazenda glicêmica
-          </h1>
-          <p className="mt-1 text-sm font-bold text-[#7c6242]">Sua rotina em clima de jogo cozy.</p>
-          <p className="mt-3 inline-flex rounded-2xl border-2 border-[#8b613b] bg-[#F7D66B] px-3 py-1 text-sm font-black text-[#5f3f23] shadow-tile">
+          <p className="text-sm font-semibold text-primary">{greeting}</p>
+          <h1 className="mt-0.5 text-[1.75rem] font-bold leading-tight">Fazenda glicêmica</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cuide da glicemia e veja sua fazenda crescer.
+          </p>
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent/25 px-3 py-1 text-sm font-semibold text-foreground before:h-2 before:w-2 before:rounded-full before:bg-accent">
             ATP: {rewards.careDrops}
           </p>
         </div>
         <PixelMascot className="shrink-0 animate-bounce-soft" />
       </header>
 
+      <HealthPrompt />
+
       <CozyCard variant="wood" className="relative overflow-hidden p-5">
-        <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[#F7D66B]/80" />
-        <p className="relative text-xs font-black uppercase tracking-wide text-[#ffefc3]">
-          Última glicemia
-        </p>
+        <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-accent/90" />
+        <p className="relative text-sm font-medium text-white/75">Última glicemia</p>
         {summary.latest ? (
           <>
             <div className="relative mt-2 flex items-end gap-2">
-              <span className="text-6xl font-black leading-none">
+              <span className="tabular text-6xl font-bold leading-none tracking-tight">
                 {summary.latest.glucoseValue}
               </span>
-              <span className="mb-2 text-sm font-black opacity-90">mg/dL</span>
+              <span className="mb-2 text-sm font-medium opacity-75">mg/dL</span>
             </div>
             <div className="relative mt-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-bold">
+              <div className="flex items-center gap-2 text-sm font-medium text-white/80">
                 <Clock3 className="h-4 w-4" />
                 {new Date(`${summary.latest.date}T12:00:00`).toLocaleDateString("pt-BR", {
                   day: "2-digit",
@@ -104,8 +105,8 @@ function Dashboard() {
             </div>
           </>
         ) : (
-          <div className="relative mt-4 rounded-2xl border-2 border-white/25 bg-white/10 p-4">
-            <p className="text-sm font-black">Nenhuma medição registrada ainda.</p>
+          <div className="relative mt-4 rounded-2xl border border-white/25 bg-white/10 p-4">
+            <p className="text-sm font-bold">Nenhuma medição registrada ainda.</p>
             <p className="mt-1 text-xs font-bold opacity-90">
               Cadastre sua primeira glicemia para visualizar o histórico.
             </p>
@@ -130,18 +131,18 @@ function Dashboard() {
 
       <ProgressQuestBar current={summary.todayCount} total={questGoal} />
 
-      <CozyCard variant="wood" className="grid gap-3 p-4">
+      <CozyCard className="grid gap-3 p-4">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#F7D66B] text-2xl leading-none">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent/25 text-xl leading-none">
             {streak.current > 0 ? "🔥" : "🌙"}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-black text-white">
+            <h2 className="text-base font-bold">
               {streak.current > 0
                 ? `${streak.current} dia${streak.current === 1 ? "" : "s"} seguidos`
                 : "Sequência zerada"}
             </h2>
-            <p className="text-xs font-bold text-[#f0ddb8]">
+            <p className="text-xs font-bold text-muted-foreground">
               {streak.nextMilestone
                 ? `Faltam ${streak.nextMilestone.days - streak.current} dia${
                     streak.nextMilestone.days - streak.current === 1 ? "" : "s"
@@ -153,7 +154,7 @@ function Dashboard() {
         </div>
 
         {streakMessage && (
-          <p className="rounded-2xl bg-[#F7D66B] px-3 py-2 text-sm font-black text-[#5f3f23]">
+          <p className="rounded-2xl bg-accent px-3 py-2 text-sm font-bold text-foreground">
             {streakMessage}
           </p>
         )}
@@ -162,7 +163,7 @@ function Dashboard() {
           <button
             type="button"
             onClick={collectStreakRewards}
-            className="min-h-12 rounded-2xl border-2 border-[#8b613b] bg-[#7CC576] px-4 text-sm font-black text-white shadow-tile active:scale-[0.98]"
+            className="min-h-12 rounded-2xl border border-transparent bg-primary px-4 text-sm font-bold text-white shadow-tile active:scale-[0.98]"
           >
             Resgatar +{streak.pending.reduce((total, item) => total + item.reward, 0)} ATP
           </button>
@@ -173,31 +174,26 @@ function Dashboard() {
 
       <Link
         to="/app/new"
-        className="flex min-h-16 items-center justify-between rounded-[1.35rem] border-2 border-[#8b613b] bg-[#F7D66B] px-5 text-[#4a3828] shadow-cozy transition active:scale-[0.98]"
+        className="flex min-h-14 items-center justify-between rounded-2xl bg-primary px-5 text-primary-foreground shadow-cozy transition hover:brightness-105 active:scale-[0.98]"
       >
-        <span>
-          <span className="block text-xs font-black uppercase tracking-wide text-[#765739]">
-            Ação rápida
-          </span>
-          <span className="text-lg font-black">Registrar agora</span>
-        </span>
-        <ChevronRight className="h-7 w-7" strokeWidth={3} />
+        <span className="text-base font-semibold">Registrar glicemia</span>
+        <ChevronRight className="h-6 w-6" strokeWidth={2.2} />
       </Link>
 
       {profile.reminders && (
         <CozyCard className="mb-2">
           <div className="flex items-center gap-2">
-            <CalendarCheck2 className="h-5 w-5 text-[#5e8e57]" />
-            <h2 className="text-base font-black">Próximas missões</h2>
+            <CalendarCheck2 className="h-5 w-5 text-primary" />
+            <h2 className="text-base font-bold">Próximas missões</h2>
           </div>
           <div className="mt-3 grid gap-2">
             {nextMissions.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between rounded-2xl bg-[#fffdf4] px-3 py-3 text-sm font-black text-[#6f5738]"
+                className="flex items-center justify-between rounded-2xl bg-card px-3 py-3 text-sm font-bold text-muted-foreground"
               >
                 <span>{item.label}</span>
-                <span className="rounded-full bg-[#dff3c8] px-3 py-1 text-xs text-[#4d7d38]">
+                <span className="rounded-full bg-success px-3 py-1 text-xs text-primary">
                   pendente
                 </span>
               </div>
