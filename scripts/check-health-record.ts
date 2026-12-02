@@ -72,3 +72,14 @@ assert.ok(
 );
 
 console.log("health record ok");
+
+// Idade em anos completos (usada no Perfil e no PDF da consulta).
+{
+  const { ageInYears } = await import("../src/services/healthRecord.ts");
+  const now = new Date(2026, 11, 2); // 2 dez 2026
+  assert.equal(ageInYears("2000-12-02", now), 26);
+  assert.equal(ageInYears("2000-12-03", now), 25);
+  assert.equal(ageInYears(undefined, now), undefined);
+  assert.equal(ageInYears("lixo", now), undefined);
+  console.log("age ok");
+}

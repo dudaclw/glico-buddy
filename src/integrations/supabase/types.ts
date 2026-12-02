@@ -92,6 +92,7 @@ export type Database = {
       profiles: {
         Row: {
           birth_date: string | null
+          care_for: string | null
           consent_at: string | null
           created_at: string
           diabetes_type: string | null
@@ -109,6 +110,7 @@ export type Database = {
         }
         Insert: {
           birth_date?: string | null
+          care_for?: string | null
           consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null
@@ -126,6 +128,7 @@ export type Database = {
         }
         Update: {
           birth_date?: string | null
+          care_for?: string | null
           consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null

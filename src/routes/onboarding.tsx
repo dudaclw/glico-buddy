@@ -18,8 +18,10 @@ import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { localDateKey } from "@/services/healthRecord";
 import {
   areValidTargets,
+  CARE_FOR_LABELS,
   DEFAULT_PROFILE,
   DIABETES_TYPES,
   TARGET_LIMIT_MAX,
@@ -98,6 +100,15 @@ function Onboarding() {
   };
 
   const canBack = step > 0 && !returning;
+  // Quem cuida de alguém responde sobre a pessoa com diabetes.
+  const forOther = profile.careFor === "other";
+  const chip = (on: boolean) =>
+    cn(
+      "min-h-[52px] rounded-[14px] px-3 text-[15px] transition active:scale-[0.97]",
+      on
+        ? "bg-cta font-bold text-white"
+        : "border border-[#E1D8CA] bg-card font-semibold text-foreground dark:border-border",
+    );
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-ocean bg-ocean-tide text-foreground">
@@ -215,24 +226,67 @@ function Onboarding() {
             </div>
             <Sheet>
               <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
+                <fieldset
+                  className="animate-enter flex flex-col gap-2"
+                  style={{ animationDelay: "0.05s" }}
+                >
+                  <legend className="mb-2 text-sm font-bold">Para quem é o NIVELO?</legend>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                    {(Object.keys(CARE_FOR_LABELS) as Array<keyof typeof CARE_FOR_LABELS>).map(
+                      (key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="radio"
+                          aria-checked={profile.careFor === key}
+                          onClick={() => setProfile({ ...profile, careFor: key })}
+                          className={chip(profile.careFor === key)}
+                        >
+                          {CARE_FOR_LABELS[key]}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </fieldset>
                 <label
                   className="animate-enter flex flex-col gap-2"
                   style={{ animationDelay: "0.1s" }}
                 >
-                  <span className="text-sm font-bold">Como podemos te chamar?</span>
+                  <span className="text-sm font-bold">
+                    {forOther ? "Qual o nome de quem você cuida?" : "Como podemos te chamar?"}
+                  </span>
                   <input
                     value={profile.name}
                     onChange={(event) => setProfile({ ...profile, name: event.target.value })}
-                    placeholder="Seu nome ou apelido"
-                    autoComplete="given-name"
+                    placeholder={forOther ? "Nome ou apelido" : "Seu nome ou apelido"}
+                    autoComplete={forOther ? "off" : "given-name"}
                     className="h-14 rounded-2xl border-2 border-primary bg-card px-[18px] text-[17px] font-semibold text-foreground outline-none focus:shadow-[0_0_0_5px_rgba(36,83,214,0.12)]"
+                  />
+                </label>
+                <label
+                  className="animate-enter flex flex-col gap-2"
+                  style={{ animationDelay: "0.15s" }}
+                >
+                  <span className="text-sm font-bold">
+                    {forOther ? "Data de nascimento dessa pessoa" : "Sua data de nascimento"}
+                  </span>
+                  <input
+                    type="date"
+                    max={localDateKey(new Date())}
+                    value={profile.birthDate ?? ""}
+                    onChange={(event) =>
+                      setProfile({ ...profile, birthDate: event.target.value || undefined })
+                    }
+                    className="cozy-input"
                   />
                 </label>
                 <fieldset
                   className="animate-enter flex flex-col gap-2"
                   style={{ animationDelay: "0.2s" }}
                 >
-                  <legend className="mb-2 text-sm font-bold">Tipo de diabetes</legend>
+                  <legend className="mb-2 text-sm font-bold">
+                    {forOther ? "Tipo de diabetes dessa pessoa" : "Tipo de diabetes"}
+                  </legend>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup">
                     {DIABETES_TYPES.map((type) => {
                       const on = profile.diabetesType === type;
@@ -243,12 +297,7 @@ function Onboarding() {
                           role="radio"
                           aria-checked={on}
                           onClick={() => setProfile({ ...profile, diabetesType: type })}
-                          className={cn(
-                            "min-h-[52px] rounded-[14px] text-[15px] transition active:scale-[0.97]",
-                            on
-                              ? "bg-cta font-bold text-white"
-                              : "border border-[#E1D8CA] bg-card font-semibold text-foreground dark:border-border",
-                          )}
+                          className={chip(on)}
                         >
                           {type}
                         </button>

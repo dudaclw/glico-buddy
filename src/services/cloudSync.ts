@@ -13,6 +13,12 @@ import {
 } from "@/services/measurements";
 import { hasHealthData } from "@/services/healthRecord";
 import {
+  fetchAllPages,
+  idsToDelete,
+  parseSyncedIds,
+  serializeSyncedIds,
+} from "@/services/syncMeasurements";
+import {
   parsePending,
   pushableSections,
   serializePending,
@@ -32,6 +38,9 @@ import { isValidGlucose, type Measurement, type PeriodId } from "@/types/measure
 
 const OWNER_KEY = "glicotrack_sync_owner";
 const PENDING_KEY = "glicotrack_sync_pending";
+// Ids de medições que este aparelho sabe que estão na nuvem. Serve para apagar na nuvem
+// só o que foi excluído aqui, e nunca o que outro aparelho criou.
+const SYNCED_IDS_KEY = "glicotrack_sync_measurement_ids";
 const PUSH_DELAY_MS = 1500;
 
 const GAME_KEYS = [
@@ -150,10 +159,11 @@ async function pushMeasurements(userId: string) {
     if (error) throw error;
   }
 
-  const { data, error } = await supabase.from("measurements").select("id");
-  if (error) throw error;
-  const localIds = new Set(local.map((item) => item.id));
-  const removed = (data ?? []).map((row) => row.id).filter((id) => !localIds.has(id));
+  const synced = parseSyncedIds(localStorage.getItem(SYNCED_IDS_KEY));
+  const removed = idsToDelete(
+    synced,
+    local.map((item) => item.id),
+  );
   for (let i = 0; i < removed.length; i += 200) {
     const { error: deleteError } = await supabase
       .from("measurements")
@@ -161,6 +171,7 @@ async function pushMeasurements(userId: string) {
       .in("id", removed.slice(i, i + 200));
     if (deleteError) throw deleteError;
   }
+  localStorage.setItem(SYNCED_IDS_KEY, serializeSyncedIds(rows.map((row) => row.id)));
 }
 
 async function pushProfile(userId: string) {
@@ -170,6 +181,7 @@ async function pushProfile(userId: string) {
     name: profile.name.trim() || null,
     farm_name: profile.farmName.trim(),
     diabetes_type: profile.diabetesType,
+    care_for: profile.careFor ?? null,
     target_min: profile.targetMin,
     target_max: profile.targetMax,
     reminders: profile.reminders,
@@ -247,16 +259,24 @@ const onOnline = () => void flushSync();
 // ---- download ----
 
 async function pull(userId: string, mergeLocal: boolean) {
-  const [measurementsResult, profileResult, gameResult] = await Promise.all([
-    supabase.from("measurements").select("*"),
+  const [measurementRows, profileResult, gameResult] = await Promise.all([
+    // Paginado: sem isso o Supabase corta em 1.000 linhas e o histórico antigo some.
+    // Ordem estável (data + id) para as páginas não repetirem nem pularem linhas.
+    fetchAllPages((from, to) =>
+      supabase
+        .from("measurements")
+        .select("*")
+        .order("measured_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("game_state").select("state").eq("user_id", userId).maybeSingle(),
   ]);
-  if (measurementsResult.error) throw measurementsResult.error;
   if (profileResult.error) throw profileResult.error;
   if (gameResult.error) throw gameResult.error;
 
-  const remoteMeasurements = (measurementsResult.data ?? []).map(fromRow);
+  const remoteMeasurements = measurementRows.map(fromRow);
   const remoteGame = gameResult.data?.state as Record<string, unknown> | undefined;
   const remoteProfile = profileResult.data;
   // farm_name só fica preenchido depois do primeiro envio do app; consent_at, depois da entrada.
@@ -275,6 +295,10 @@ async function pull(userId: string, mergeLocal: boolean) {
     if (extras.length) dirty.add("measurements");
   }
   localStorage.setItem(MEASUREMENTS_KEY, JSON.stringify(measurements));
+  localStorage.setItem(
+    SYNCED_IDS_KEY,
+    serializeSyncedIds(remoteMeasurements.map((item) => item.id)),
+  );
 
   if (remoteProfile && (remoteProfileUsed || !mergeLocal)) {
     localStorage.setItem(
@@ -283,6 +307,7 @@ async function pull(userId: string, mergeLocal: boolean) {
         name: remoteProfile.name ?? "",
         farmName: remoteProfile.farm_name ?? "",
         diabetesType: remoteProfile.diabetes_type,
+        careFor: remoteProfile.care_for ?? undefined,
         targetMin: remoteProfile.target_min,
         targetMax: remoteProfile.target_max,
         reminders: remoteProfile.reminders,
@@ -317,7 +342,9 @@ export function hasPulledFor(userId: string) {
 }
 
 export function clearLocalData() {
-  [...LOCAL_DATA_KEYS, OWNER_KEY, PENDING_KEY].forEach((key) => localStorage.removeItem(key));
+  [...LOCAL_DATA_KEYS, OWNER_KEY, PENDING_KEY, SYNCED_IDS_KEY].forEach((key) =>
+    localStorage.removeItem(key),
+  );
   notifyAll();
 }
 

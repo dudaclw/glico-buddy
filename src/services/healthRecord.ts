@@ -154,6 +154,17 @@ export function isHealthRecordComplete(record: HealthRecord) {
   return HEALTH_BLOCKS.every((block) => record.seenBlocks.includes(block));
 }
 
+/** Idade em anos completos a partir de "YYYY-MM-DD"; undefined se não houver data. */
+export function ageInYears(birthDate: string | undefined, now = new Date()) {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return undefined;
+  const [year, month, day] = birthDate.split("-").map(Number);
+  let age = now.getFullYear() - year;
+  const beforeBirthday =
+    now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
+  if (beforeBirthday) age -= 1;
+  return age >= 0 ? age : undefined;
+}
+
 export function localDateKey(date: Date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");

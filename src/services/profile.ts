@@ -13,10 +13,18 @@ export const PROFILE_CHANGED_EVENT = "glicotrack_profile_changed";
 export const DIABETES_TYPES = ["Tipo 1", "Tipo 2", "Gestacional", "LADA", "Outro"] as const;
 export type DiabetesType = (typeof DIABETES_TYPES)[number];
 
+// Quem usa o app: a própria pessoa com diabetes ou alguém que cuida dela (mãe, pai, cuidador).
+export const CARE_FOR_LABELS = {
+  self: "Para mim",
+  other: "Para alguém que eu cuido",
+} as const;
+export type CareFor = keyof typeof CARE_FOR_LABELS;
+
 export type UserProfile = {
   name: string;
   farmName: string;
   diabetesType: DiabetesType;
+  careFor?: CareFor;
   targetMin: number;
   targetMax: number;
   reminders: boolean;
@@ -109,6 +117,7 @@ function normalizeProfile(value: unknown): UserProfile {
     name,
     farmName: farmName.trim() ? farmName : DEFAULT_FARM_NAME,
     diabetesType,
+    careFor: item.careFor === "self" || item.careFor === "other" ? item.careFor : undefined,
     targetMin: targetsOk ? targetMin : DEFAULT_PROFILE.targetMin,
     targetMax: targetsOk ? targetMax : DEFAULT_PROFILE.targetMax,
     reminders: typeof item.reminders === "boolean" ? item.reminders : DEFAULT_PROFILE.reminders,

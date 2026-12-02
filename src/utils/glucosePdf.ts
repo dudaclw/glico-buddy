@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { healthRecordPdfLines, TREATMENT_LABELS } from "@/services/healthRecord";
+import { ageInYears, healthRecordPdfLines, TREATMENT_LABELS } from "@/services/healthRecord";
 import type { UserProfile } from "@/services/profile";
 import { getPeriodLabel, type Measurement, type PeriodId } from "@/types/measurement";
 
@@ -70,6 +70,7 @@ export function buildGlucoseDiaryPdf(
   doc.setFontSize(10);
   const header = [
     profile.name.trim() && `Nome: ${profile.name.trim()}`,
+    ageInYears(profile.birthDate) !== undefined && `Idade: ${ageInYears(profile.birthDate)} anos`,
     `Diabetes: ${profile.diabetesType}`,
     `Período: ${formatDate(startDate)} a ${formatDate(endDate)}`,
     profile.treatment && `Tratamento: ${TREATMENT_LABELS[profile.treatment]}`,

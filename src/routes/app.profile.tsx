@@ -18,6 +18,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
+  ageInYears,
   hasHealthData,
   HEALTH_BLOCKS,
   localDateKey,
@@ -25,6 +26,7 @@ import {
 } from "@/services/healthRecord";
 import {
   areValidTargets,
+  CARE_FOR_LABELS,
   DEFAULT_FARM_NAME,
   DIABETES_TYPES,
   TARGET_LIMIT_MAX,
@@ -56,7 +58,9 @@ function monthYear(iso: string) {
 
 function formatBirthDate(value?: string) {
   if (!value) return "Não informada";
-  return new Date(`${value}T12:00:00`).toLocaleDateString("pt-BR");
+  const age = ageInYears(value);
+  const date = new Date(`${value}T12:00:00`).toLocaleDateString("pt-BR");
+  return age === undefined ? date : `${date} (${age} ${age === 1 ? "ano" : "anos"})`;
 }
 
 function Profile() {
@@ -175,8 +179,15 @@ function Profile() {
           </p>
         </section>
 
-        <GroupLabel>Sobre você</GroupLabel>
+        <GroupLabel>
+          {profile.careFor === "other" ? "Sobre quem você cuida" : "Sobre você"}
+        </GroupLabel>
         <Group>
+          <Row
+            label="O app é"
+            value={profile.careFor ? CARE_FOR_LABELS[profile.careFor] : "Não informado"}
+            onClick={() => setEditing(true)}
+          />
           <Row label="Nome" value={name || "Não informado"} onClick={() => setEditing(true)} />
           <Row
             label="Tipo de diabetes"
@@ -473,15 +484,23 @@ function EditProfileDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl">
         <DialogHeader>
-          <DialogTitle>Sobre você</DialogTitle>
+          <DialogTitle>
+            {profile.careFor === "other" ? "Sobre quem você cuida" : "Sobre você"}
+          </DialogTitle>
           <DialogDescription>As mudanças são salvas na hora.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Nome">
+          <Choice
+            label="Para quem é o NIVELO"
+            options={CARE_FOR_LABELS}
+            value={profile.careFor}
+            onChange={(careFor) => setProfile({ ...profile, careFor })}
+          />
+          <Field label={profile.careFor === "other" ? "Nome de quem você cuida" : "Nome"}>
             <input
               value={profile.name}
               onChange={(event) => setProfile({ ...profile, name: event.target.value })}
-              placeholder="Seu nome ou apelido"
+              placeholder="Nome ou apelido"
               className="cozy-input"
             />
           </Field>
