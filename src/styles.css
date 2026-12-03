@@ -37,6 +37,14 @@
   --color-ring: var(--ring);
   --color-hero: var(--hero);
   --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-track: var(--hero-track);
+  --color-mark: var(--mark);
+  --color-status-low: var(--status-low);
+  --color-status-low-strong: var(--status-low-strong);
+  --color-status-low-surface: var(--status-low-surface);
+  --color-status-low-foreground: var(--status-low-foreground);
+  --color-status-low-muted: var(--status-low-muted);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -81,6 +89,16 @@
   --destructive-foreground: #ffffff;
   --hero: #1f3e9c;
   --hero-foreground: #ffffff;
+  --hero-muted: #c9d6ff;
+  --hero-track: #3a57b0;
+  /* Corpo do atum dentro do app; a onda usa --accent. */
+  --mark: #1f3e9c;
+  /* Glicemia abaixo da meta: laranja em todos os temas, nunca vermelho. */
+  --status-low: #c26a12;
+  --status-low-strong: #a8560a;
+  --status-low-surface: #fff4e5;
+  --status-low-foreground: #8a4a06;
+  --status-low-muted: #5b4a36;
   --border: #efe7db;
   --input: #ffffff;
   --ring: #2453d6;
@@ -121,8 +139,94 @@ html.dark {
   --warning: #3a2a18;
   --warning-foreground: #ffc48c;
   --hero: #0a3a8a;
+  --hero-muted: #c9d6ff;
+  --hero-track: #2a4a9a;
+  --mark: #eaf2fb;
+  --status-low-surface: #2b1d10;
+  --status-low-foreground: #f2b27a;
+  --status-low-muted: #e8d6c2;
   --border: #1e3558;
   --input: #0d1e38;
+}
+
+/* Tema Acolhedor: perfil cuidador (design system NIVELO). Verde-mar e pêssego do entardecer. */
+html.acolhedor {
+  --app-body-bg: #fbf4ec;
+  --app-foreground: #1c2b3a;
+  --app-sky: #ffe0c7;
+  --app-input-bg: #ffffff;
+  --app-input-border: #a08a72;
+  --app-input-focus: #1f6e78;
+  --background: #fbf4ec;
+  --foreground: #1c2b3a;
+  --card: #fffaf5;
+  --card-foreground: #1c2b3a;
+  --popover: #fffaf5;
+  --popover-foreground: #1c2b3a;
+  --primary: #1f6e78;
+  --primary-foreground: #ffffff;
+  --primary-glow: #3a8f98;
+  --secondary: #e3f1ef;
+  --secondary-foreground: #17555c;
+  --muted: #f4ebe0;
+  --muted-foreground: #5e6470;
+  --accent: #f4a77a;
+  --accent-foreground: #5a2a10;
+  --hero: #23525e;
+  --hero-foreground: #ffffff;
+  --hero-muted: #cfe6e3;
+  --hero-track: #3d6f7a;
+  --mark: #23525e;
+  --border: #efe2d2;
+  --input: #ffffff;
+  --ring: #1f6e78;
+  --chart-1: #1f6e78;
+  --chart-2: #f4a77a;
+  --chart-3: #23525e;
+  --chart-4: #4f8d86;
+}
+
+/* Acolhedor escuro, opção "Madrugada acolhedora": quem mede de madrugada é o cuidador. */
+html.acolhedor.dark {
+  --app-body-bg: #131a1e;
+  --app-foreground: #d3ddda;
+  --app-sky: #18232a;
+  --app-input-bg: #1a2328;
+  --app-input-border: #5f7477;
+  --app-input-focus: #6fb7b5;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --background: #131a1e;
+  --foreground: #d3ddda;
+  --card: #1a2328;
+  --card-foreground: #d3ddda;
+  --popover: #1a2328;
+  --popover-foreground: #d3ddda;
+  --primary: #6fb7b5;
+  --primary-foreground: #0b2224;
+  --primary-glow: #8cc9c5;
+  --secondary: #1d2d31;
+  --secondary-foreground: #a3cfca;
+  --muted: #222d33;
+  --muted-foreground: #98a6a6;
+  --accent: #f4a77a;
+  --accent-foreground: #3a2a20;
+  --success: #0f3326;
+  --success-foreground: #7fe0b0;
+  --warning: #3a2a18;
+  --warning-foreground: #ffc48c;
+  --hero: #22383d;
+  --hero-foreground: #ffffff;
+  --hero-muted: #b5ccca;
+  --hero-track: #33505a;
+  --mark: #d3ddda;
+  --status-low-surface: #2b1d10;
+  --status-low-foreground: #f2b27a;
+  --status-low-muted: #e8d6c2;
+  --border: #29363c;
+  --input: #1a2328;
+  --ring: #6fb7b5;
+  --chart-1: #6fb7b5;
+  --chart-3: #a3cfca;
 }
 
 html.light body,
@@ -337,8 +441,8 @@ textarea::placeholder {
 }
 
 .bg-cta {
-  background: linear-gradient(135deg, #2453d6, #4c7df5);
-  box-shadow: 0 10px 24px rgba(36, 83, 214, 0.32);
+  background: linear-gradient(135deg, var(--primary), var(--primary-glow));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 32%, transparent);
 }
 
 .ocean-ray {

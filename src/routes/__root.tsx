@@ -12,6 +12,8 @@ import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/sonner";
+import { useEffect } from "react";
+import { useProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
 import { AuthProvider } from "@/lib/auth";
 
@@ -34,6 +36,12 @@ const THEME_INIT_SCRIPT = `
 
   root.classList.remove("light", "dark");
   root.classList.add(theme);
+
+  // Perfil cuidador usa o tema Acolhedor (design system NIVELO).
+  try {
+    const profile = JSON.parse(localStorage.getItem("glicotrack_profile") || "{}");
+    root.classList.toggle("acolhedor", profile.careFor === "other");
+  } catch {}
   root.style.colorScheme = theme === "dark" ? "dark" : "only light";
 
   const colorScheme = document.querySelector('meta[name="color-scheme"]');
@@ -141,6 +149,11 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useTheme();
+  const { profile } = useProfile();
+  const acolhedor = profile.careFor === "other";
+  useEffect(() => {
+    document.documentElement.classList.toggle("acolhedor", acolhedor);
+  }, [acolhedor]);
 
   return (
     <QueryClientProvider client={queryClient}>

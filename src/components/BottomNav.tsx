@@ -45,7 +45,7 @@ export function BottomNav() {
           to="/app/new"
           aria-label="Registrar glicemia"
           className={cn(
-            "-mt-7 grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(36,83,214,0.35)] transition active:scale-95",
+            "-mt-7 grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_color-mix(in_srgb,var(--primary)_35%,transparent)] transition active:scale-95",
             path === "/app/new" && "ring-4 ring-secondary",
           )}
         >

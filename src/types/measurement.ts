@@ -24,11 +24,15 @@ export type Measurement = {
   rewardGranted: boolean;
   createdAt: string;
   updatedAt?: string;
+  /** Perfil de cuidado (criança ou adulto). Medições antigas não têm: são do primeiro perfil. */
+  profileId?: string;
+  /** Nome de quem registrou (o responsável), mostrado no perfil de criança. */
+  recordedBy?: string;
 };
 
 export type MeasurementInput = Omit<
   Measurement,
-  "id" | "createdAt" | "updatedAt" | "glucose" | "rewardGranted"
+  "id" | "createdAt" | "updatedAt" | "glucose" | "rewardGranted" | "profileId" | "recordedBy"
 > & {
   glucose?: number;
 };

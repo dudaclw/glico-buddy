@@ -24,7 +24,16 @@ import {
   serializePending,
   type Section,
 } from "@/services/syncPending";
-import { getUserProfile, PROFILE_CHANGED_EVENT, PROFILE_STORAGE_KEY } from "@/services/profile";
+import {
+  CARE_PROFILES_STORAGE_KEY,
+  getCareProfilesState,
+  getUserProfile,
+  normalizeCareProfile,
+  PROFILE_CHANGED_EVENT,
+  PROFILE_STORAGE_KEY,
+  replaceCareProfilesState,
+  type CareProfile,
+} from "@/services/profile";
 import {
   REWARDED_SLOTS_STORAGE_KEY,
   REWARDS_CHANGED_EVENT,
@@ -59,7 +68,12 @@ const GAME_EVENTS = [
   FARM_COLLECTION_CHANGED_EVENT,
 ];
 const ALL_EVENTS = [MEASUREMENTS_CHANGED_EVENT, PROFILE_CHANGED_EVENT, ...GAME_EVENTS];
-const LOCAL_DATA_KEYS = [MEASUREMENTS_KEY, PROFILE_STORAGE_KEY, ...GAME_KEYS];
+const LOCAL_DATA_KEYS = [
+  MEASUREMENTS_KEY,
+  PROFILE_STORAGE_KEY,
+  CARE_PROFILES_STORAGE_KEY,
+  ...GAME_KEYS,
+];
 
 let currentUserId: string | null = null;
 let applyingRemote = false;
@@ -98,8 +112,14 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-function toRow(item: Measurement, userId: string) {
+function toRow(item: Measurement, userId: string, defaultProfileId: string | undefined) {
   return {
+    // Medições de antes dos perfis pertencem ao primeiro perfil.
+    profile_id: item.profileId ?? defaultProfileId ?? null,
+    // ponytail: com um responsável por conta, quem envia é quem registrou. Ao liberar o
+    // compartilhamento entre cuidadores (F2), gravar o id de quem registrou na própria medição.
+    recorded_by: userId,
+    recorded_by_name: item.recordedBy ?? null,
     id: item.id,
     user_id: userId,
     measured_at: toMeasuredAt(item),
@@ -127,6 +147,8 @@ function fromRow(row: MeasurementRow): Measurement {
     insulinUnits: row.insulin_units ?? undefined,
     notes: row.notes ?? undefined,
     rewardGranted: row.reward_granted,
+    profileId: row.profile_id ?? undefined,
+    recordedBy: row.recorded_by_name ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? undefined,
   };
@@ -146,10 +168,13 @@ function sameReading(a: Measurement, b: Measurement) {
 async function pushMeasurements(userId: string) {
   // ponytail: sobe todas as medições a cada mudança. Para um diário (centenas a poucos
   // milhares de linhas) é barato; trocar por envio só do que mudou se ficar lento.
+  // O perfil precisa existir na nuvem antes das medições que apontam para ele.
+  await pushCareProfiles(userId);
+  const defaultProfileId = getCareProfilesState().profiles[0]?.id;
   const local = getMeasurements();
   const rows = local
     .filter((item) => isValidGlucose(item.glucoseValue))
-    .map((item) => toRow(item, userId));
+    .map((item) => toRow(item, userId, defaultProfileId));
   const skipped = local.length - rows.length;
   if (skipped)
     console.warn(`[sync] ${skipped} medição(ões) fora de 20–600 mg/dL não foram enviadas.`);
@@ -174,10 +199,69 @@ async function pushMeasurements(userId: string) {
   localStorage.setItem(SYNCED_IDS_KEY, serializeSyncedIds(rows.map((row) => row.id)));
 }
 
+function toCareProfileRow(profile: CareProfile, userId: string) {
+  return {
+    id: profile.id,
+    owner_id: userId,
+    kind: profile.kind,
+    name: profile.name.trim(),
+    article: profile.article ?? null,
+    birth_date: profile.birthDate ?? null,
+    diabetes_type: profile.diabetesType,
+    treatment: profile.treatment ?? null,
+    target_min: profile.targetMin,
+    target_max: profile.targetMax,
+    health_record:
+      hasHealthData(profile.healthRecord) || profile.healthRecord.seenBlocks.length
+        ? (profile.healthRecord as unknown as Json)
+        : null,
+    health_prompt: profile.healthPrompt as unknown as Json,
+    parental_consent_at: profile.parentalConsentAt ?? null,
+    parental_consent_by: profile.parentalConsentAt ? userId : null,
+    parental_consent_name: profile.parentalConsentName ?? null,
+    parental_consent_version: profile.parentalConsentVersion ?? null,
+    created_at: profile.createdAt,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function fromCareProfileRow(row: Tables<"care_profiles">): CareProfile | null {
+  return normalizeCareProfile({
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    article: row.article ?? undefined,
+    birthDate: row.birth_date ?? undefined,
+    diabetesType: row.diabetes_type ?? undefined,
+    treatment: row.treatment ?? undefined,
+    targetMin: row.target_min,
+    targetMax: row.target_max,
+    healthRecord: row.health_record ?? undefined,
+    healthPrompt: row.health_prompt ?? undefined,
+    parentalConsentAt: row.parental_consent_at ?? undefined,
+    parentalConsentName: row.parental_consent_name ?? undefined,
+    parentalConsentVersion: row.parental_consent_version ?? undefined,
+    createdAt: row.created_at,
+  });
+}
+
+async function pushCareProfiles(userId: string) {
+  // Perfil de criança só sobe com o consentimento parental gravado (regra do banco).
+  const rows = getCareProfilesState()
+    .profiles.filter((p) => p.kind !== "child" || p.parentalConsentAt)
+    .map((p) => toCareProfileRow(p, userId));
+  if (rows.length === 0) return;
+  const { error } = await supabase.from("care_profiles").upsert(rows);
+  if (error) throw error;
+}
+
 async function pushProfile(userId: string) {
+  await pushCareProfiles(userId);
   const profile = getUserProfile();
   const { error } = await supabase.from("profiles").upsert({
     id: userId,
+    caregiver_name: profile.caregiverName.trim() || null,
+    active_profile_id: profile.activeProfileId ?? null,
     name: profile.name.trim() || null,
     farm_name: profile.farmName.trim(),
     diabetes_type: profile.diabetesType,
@@ -259,7 +343,7 @@ const onOnline = () => void flushSync();
 // ---- download ----
 
 async function pull(userId: string, mergeLocal: boolean) {
-  const [measurementRows, profileResult, gameResult] = await Promise.all([
+  const [measurementRows, profileResult, gameResult, careResult] = await Promise.all([
     // Paginado: sem isso o Supabase corta em 1.000 linhas e o histórico antigo some.
     // Ordem estável (data + id) para as páginas não repetirem nem pularem linhas.
     fetchAllPages((from, to) =>
@@ -272,9 +356,21 @@ async function pull(userId: string, mergeLocal: boolean) {
     ),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("game_state").select("state").eq("user_id", userId).maybeSingle(),
+    supabase.from("care_profiles").select("*").order("created_at"),
   ]);
   if (profileResult.error) throw profileResult.error;
   if (gameResult.error) throw gameResult.error;
+  if (careResult.error) throw careResult.error;
+
+  const remoteCare = (careResult.data ?? [])
+    .map(fromCareProfileRow)
+    .filter((p): p is CareProfile => Boolean(p));
+  const localCare = getCareProfilesState();
+  // Perfil local que não existe na nuvem (feito antes do login): as medições dele vão para o
+  // perfil aberto na nuvem, para não ficarem apontando para um perfil que nunca sobe.
+  const remoteActiveId =
+    remoteCare.find((p) => p.id === profileResult.data?.active_profile_id)?.id ?? remoteCare[0]?.id;
+  const remoteIds = new Set(remoteCare.map((p) => p.id));
 
   const remoteMeasurements = measurementRows.map(fromRow);
   const remoteGame = gameResult.data?.state as Record<string, unknown> | undefined;
@@ -290,7 +386,12 @@ async function pull(userId: string, mergeLocal: boolean) {
         (item) =>
           !remoteMeasurements.some((remote) => remote.id === item.id || sameReading(remote, item)),
       )
-      .map((item) => (UUID_RE.test(item.id) ? item : { ...item, id: crypto.randomUUID() }));
+      .map((item) => (UUID_RE.test(item.id) ? item : { ...item, id: crypto.randomUUID() }))
+      .map((item) =>
+        remoteCare.length > 0 && !remoteIds.has(item.profileId ?? localCare.profiles[0]?.id ?? "")
+          ? { ...item, profileId: remoteActiveId }
+          : item,
+      );
     measurements = [...remoteMeasurements, ...extras];
     if (extras.length) dirty.add("measurements");
   }
@@ -300,10 +401,21 @@ async function pull(userId: string, mergeLocal: boolean) {
     serializeSyncedIds(remoteMeasurements.map((item) => item.id)),
   );
 
+  if (remoteCare.length > 0) {
+    const keepLocalActive = remoteIds.has(localCare.activeId ?? "");
+    replaceCareProfilesState({
+      activeId: keepLocalActive ? localCare.activeId : remoteActiveId,
+      profiles: remoteCare,
+    });
+  } else if (localCare.profiles.length > 0) {
+    dirty.add("profile");
+  }
+
   if (remoteProfile && (remoteProfileUsed || !mergeLocal)) {
     localStorage.setItem(
       PROFILE_STORAGE_KEY,
       JSON.stringify({
+        caregiverName: remoteProfile.caregiver_name ?? "",
         name: remoteProfile.name ?? "",
         farmName: remoteProfile.farm_name ?? "",
         diabetesType: remoteProfile.diabetes_type,

@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarDays, CheckCircle2, Clock3, Droplet, Leaf, NotebookPen } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CozyCard, GlucoseStatusBadge, InsulinStepper, PeriodSelector } from "@/components/cozy";
 import { FarmFeedbackModal } from "@/components/farm";
 import { useMeasurements } from "@/hooks/useMeasurements";
+import { useProfile } from "@/hooks/useProfile";
+import { ofSubject, savedMessage } from "@/services/careMessages";
 import { progressFarmPlantsAfterGlucoseRecord } from "@/services/farm";
 import type { FarmAdvanceResult } from "@/types/farm";
 import { MAX_REWARDED_RECORDS_PER_DAY } from "@/services/rewards";
@@ -37,6 +39,12 @@ function NewMeasurement() {
   const [farmFeedback, setFarmFeedback] = useState<FarmAdvanceResult | null>(null);
   const [attemptedSave, setAttemptedSave] = useState(false);
   const { measurements, createMeasurement } = useMeasurements();
+  const { profile } = useProfile();
+  // O perfil vem do aparelho: no SSR ele ainda não existe, então o texto muda só no cliente.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Perfil cuidador: o app fala da criança pelo nome (Regras de produto).
+  const caring = mounted && profile.careFor === "other" && profile.name.trim() !== "";
 
   const glucoseValue = useMemo(() => Number(glucose), [glucose]);
   const validationErrors = useMemo(() => {
@@ -101,7 +109,7 @@ function NewMeasurement() {
         <p className="text-sm font-bold text-primary">Registrar</p>
         <h1 className="text-3xl font-bold text-foreground">Nova medição</h1>
         <p className="mt-1 text-sm font-bold text-muted-foreground">
-          Mais um registro, mais informação.
+          {caring ? `Glicemia ${ofSubject(profile)}.` : "Mais um registro, mais informação."}
         </p>
       </header>
 
@@ -109,7 +117,9 @@ function NewMeasurement() {
         <div className="flex items-center gap-3 rounded-[1.25rem] border border-primary bg-success px-4 py-3 text-foreground shadow-cozy">
           <CheckCircle2 className="h-6 w-6" />
           <div>
-            <p className="text-sm font-bold">Muito bem! Continue cuidando de você.</p>
+            <p className="text-sm font-bold">
+              {caring ? savedMessage(profile) : "Registro salvo."}
+            </p>
             <p className="text-xs font-bold">
               {savedReward > 0
                 ? `Você ganhou +${savedReward} ATP.`

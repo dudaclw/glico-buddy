@@ -1,11 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Clock3,
   Plus,
+  UserPlus,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -14,12 +16,28 @@ import { toast } from "sonner";
 import { CozyCard } from "@/components/cozy";
 import { HealthPrompt } from "@/components/HealthPrompt";
 import { NiveloMark } from "@/components/NiveloMark";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useFarm } from "@/hooks/useFarm";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
 import { useRewards } from "@/hooks/useRewards";
 import { useStreak } from "@/hooks/useStreak";
 import { cn } from "@/lib/utils";
+import {
+  dayCompleteMessage,
+  homeTitle,
+  ofSubject,
+  recordedByLine,
+  reminderMessage,
+} from "@/services/careMessages";
+import { getCareProfilesState, setActiveCareProfile, type Article } from "@/services/profile";
 import { getFarmPlantIcon, getPlantHealth, type Farm, type FarmPlant } from "@/types/farm";
 import { getPeriodLabel, periods, type Measurement, type PeriodId } from "@/types/measurement";
 import { formatDateKey, getTodayKey } from "@/utils/measurementCalculations";
@@ -49,6 +67,8 @@ const TREND_ICONS: Record<Trend, LucideIcon> = {
   subindo: ArrowUpRight,
   caindo: ArrowDownRight,
 };
+type Subject = { name: string; article?: Article };
+
 const TREND_LABELS: Record<Trend, string> = {
   estável: "Estável",
   subindo: "Subindo",
@@ -114,29 +134,51 @@ function Dashboard() {
   // então só renderiza no cliente: no SSR o "hoje" do servidor pode ser outro dia.
   if (!greeting) return <div className="min-h-[60vh]" />;
 
-  const rawFirst = profile.name.trim().split(" ")[0] ?? "";
-  const firstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
+  // Perfil cuidador: o app fala com o responsável sobre a criança, pelo nome dela.
+  const caring = profile.careFor === "other" && profile.name.trim() !== "";
+  const subject: Subject | undefined = caring
+    ? { name: profile.name, article: profile.article }
+    : undefined;
+  const firstName = capitalizeFirst(caring ? profile.caregiverName : profile.name);
   const pendingReward = streak.pending.reduce((total, item) => total + item.reward, 0);
+  const atp = (
+    <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-bold">
+      <Zap className="h-4 w-4 text-warning-foreground" strokeWidth={2.2} aria-hidden />
+      <span className="tabular">{rewards.careDrops}</span> ATP
+    </span>
+  );
 
   return (
     <div className="space-y-4 pb-2">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <NiveloMark className="h-7 shrink-0" />
-          <div className="leading-tight">
-            <p className="text-[13px] font-medium text-muted-foreground">
-              {firstName ? `${greeting},` : `${greeting}!`}
-            </p>
-            <p className="text-xl font-extrabold tracking-[-0.01em]">
-              {firstName || "Vamos acompanhar seus níveis?"}
-            </p>
+      {subject ? (
+        <header className="flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <NiveloMark className="h-8 shrink-0" />
+            {atp}
           </div>
-        </div>
-        <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#E7DFD3] bg-card px-3.5 text-sm font-bold dark:border-border">
-          <Zap className="h-4 w-4 text-[#C26A12]" strokeWidth={2.2} aria-hidden />
-          <span className="tabular">{rewards.careDrops}</span> ATP
-        </span>
-      </header>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-medium text-muted-foreground">
+              {firstName ? `${greeting}, ${firstName}` : `${greeting}!`}
+            </p>
+            <ProfileSwitcher subject={subject} />
+          </div>
+        </header>
+      ) : (
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <NiveloMark className="h-7 shrink-0" />
+            <div className="leading-tight">
+              <p className="text-[13px] font-medium text-muted-foreground">
+                {firstName ? `${greeting},` : `${greeting}!`}
+              </p>
+              <p className="text-xl font-extrabold tracking-[-0.01em]">
+                {firstName || "Vamos acompanhar seus níveis?"}
+              </p>
+            </div>
+          </div>
+          {atp}
+        </header>
+      )}
 
       <HealthPrompt />
 
@@ -145,6 +187,7 @@ function Dashboard() {
         previous={measurements[1] ?? null}
         min={profile.targetMin}
         max={profile.targetMax}
+        subject={subject}
       />
 
       <Link
@@ -152,10 +195,10 @@ function Dashboard() {
         className="flex h-[60px] items-center justify-center gap-2.5 rounded-[18px] bg-primary px-5 text-[17px] font-bold text-primary-foreground transition hover:brightness-105 active:scale-[0.98]"
       >
         <Plus className="h-[22px] w-[22px]" strokeWidth={2.6} />
-        Registrar glicemia
+        {subject ? `Registrar glicemia ${ofSubject(subject)}` : "Registrar glicemia"}
       </Link>
 
-      <TodayCard measurements={measurements} showNext={profile.reminders} />
+      <TodayCard measurements={measurements} showNext={profile.reminders} subject={subject} />
 
       <SevenDayStats measurements={measurements} min={profile.targetMin} max={profile.targetMax} />
 
@@ -181,6 +224,57 @@ function Dashboard() {
   );
 }
 
+function capitalizeFirst(name: string) {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+// "Como a Lia está hoje?" + troca de perfil (irmãos) e atalho para criar outro perfil.
+function ProfileSwitcher({ subject }: { subject: Subject }) {
+  const navigate = useNavigate();
+  const { profiles, activeId } = getCareProfilesState();
+  const current = activeId ?? profiles[0]?.id;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`${homeTitle(subject)} Toque para trocar de perfil`}
+        className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-xl text-left text-foreground"
+      >
+        <span className="text-2xl font-extrabold tracking-[-0.01em]">{homeTitle(subject)}</span>
+        <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={2.2} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56 rounded-2xl p-1.5">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Perfis</DropdownMenuLabel>
+        {profiles.map((item) => (
+          <DropdownMenuItem
+            key={item.id}
+            onSelect={() => setActiveCareProfile(item.id)}
+            className="min-h-11 gap-2.5 rounded-xl text-[15px] font-semibold"
+          >
+            <span
+              aria-hidden
+              className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-[13px] font-extrabold text-secondary-foreground"
+            >
+              {capitalizeFirst(item.name).charAt(0) || "?"}
+            </span>
+            <span className="flex-1">{capitalizeFirst(item.name) || "Sem nome"}</span>
+            {item.id === current && <Check className="h-4 w-4 text-primary" aria-label="Aberto" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => void navigate({ to: "/onboarding", search: { novo: 1 } })}
+          className="min-h-11 gap-2.5 rounded-xl text-[15px] font-semibold text-primary"
+        >
+          <UserPlus className="h-5 w-5" />
+          Adicionar criança
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function StatusChip({ label, className }: { label: string; className: string }) {
   return (
     <span
@@ -200,19 +294,24 @@ function LatestReading({
   previous,
   min,
   max,
+  subject,
 }: {
   latest: Measurement | null;
   previous: Measurement | null;
   min: number;
   max: number;
+  subject?: Subject;
 }) {
+  const label = subject ? `Última glicemia ${ofSubject(subject)}` : "Última glicemia";
   if (!latest) {
     return (
       <section className="flex flex-col gap-2 rounded-3xl bg-hero px-[22px] pb-5 pt-[22px] text-white">
-        <p className="text-sm font-semibold text-[#C9D6FF]">Última glicemia</p>
+        <p className="text-sm font-semibold text-hero-muted">{label}</p>
         <p className="text-2xl font-extrabold tracking-[-0.01em]">Nenhuma medição ainda</p>
-        <p className="text-sm text-[#DCE4FF]">
-          Registre a primeira glicemia para acompanhar seus níveis.
+        <p className="text-sm text-hero-muted">
+          {subject
+            ? `Registre a primeira glicemia ${ofSubject(subject)} para acompanhar.`
+            : "Registre a primeira glicemia para acompanhar seus níveis."}
         </p>
       </section>
     );
@@ -224,7 +323,10 @@ function LatestReading({
   const diff = previous ? value - previous.glucoseValue : null;
   const trend: Trend | null =
     diff === null ? null : Math.abs(diff) < 15 ? "estável" : diff > 0 ? "subindo" : "caindo";
-  const when = `${relativeTime(latest)} · ${getPeriodLabel(latest.period)}`;
+  const recorded = subject ? recordedByLine(latest.recordedBy) : "";
+  const when = [relativeTime(latest), getPeriodLabel(latest.period), recorded]
+    .filter(Boolean)
+    .join(" · ");
 
   if (status === "low") return <LowReading value={value} trend={trend} when={when} />;
 
@@ -235,11 +337,11 @@ function LatestReading({
   return (
     <section className="flex flex-col gap-3.5 rounded-3xl bg-hero px-[22px] pb-5 pt-[22px] text-white">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-[#C9D6FF]">Última glicemia</p>
+        <p className="text-sm font-semibold text-hero-muted">{label}</p>
         {status === "ideal" ? (
-          <StatusChip label="Na meta" className="bg-[#E3F4E8] text-[#1D6B3A]" />
+          <StatusChip label="Na meta" className="bg-success text-success-foreground" />
         ) : (
-          <StatusChip label="Acima da meta" className="bg-[#FCEBD5] text-[#8A4A06]" />
+          <StatusChip label="Acima da meta" className="bg-warning text-warning-foreground" />
         )}
       </div>
 
@@ -247,7 +349,7 @@ function LatestReading({
         <span className="tabular text-[64px] font-extrabold leading-[0.9] tracking-[-0.03em]">
           {value}
         </span>
-        <span className="pb-1.5 text-base font-semibold text-[#C9D6FF]">mg/dL</span>
+        <span className="pb-1.5 text-base font-semibold text-hero-muted">mg/dL</span>
         {trend && TrendIcon && (
           <span className="ml-auto flex items-center gap-1 pb-1.5 text-sm font-semibold">
             <TrendIcon className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
@@ -257,7 +359,7 @@ function LatestReading({
       </div>
 
       <div className="flex flex-col gap-1.5" aria-hidden>
-        <div className="relative h-2 rounded-full bg-[#3A57B0]">
+        <div className="relative h-2 rounded-full bg-hero-track">
           <div
             className="absolute inset-y-0 rounded-full bg-[#7FD3A0]"
             style={{ left: `${pos(min)}%`, right: `${100 - pos(max)}%` }}
@@ -267,7 +369,7 @@ function LatestReading({
             style={{ left: `${pos(value)}%` }}
           />
         </div>
-        <div className="relative h-4 text-xs font-medium text-[#C9D6FF]">
+        <div className="relative h-4 text-xs font-medium text-hero-muted">
           <span className="absolute -translate-x-1/2" style={{ left: `${pos(min)}%` }}>
             {min}
           </span>
@@ -275,7 +377,7 @@ function LatestReading({
             className="absolute -translate-x-1/2"
             style={{ left: `${(pos(min) + pos(max)) / 2}%` }}
           >
-            sua meta
+            {subject ? `meta ${ofSubject(subject)}` : "sua meta"}
           </span>
           <span className="absolute -translate-x-1/2" style={{ left: `${pos(max)}%` }}>
             {max}
@@ -284,7 +386,7 @@ function LatestReading({
       </div>
 
       {status === "high" && (
-        <div className="flex flex-col gap-2 rounded-[14px] bg-[#2A4BAE] px-3.5 py-3">
+        <div className="flex flex-col gap-2 rounded-[14px] bg-white/10 px-3.5 py-3">
           <p className="text-sm leading-relaxed">
             Acontece. Anotar o que você comeu ajuda a entender esse número depois.
           </p>
@@ -297,7 +399,7 @@ function LatestReading({
         </div>
       )}
 
-      <p className="flex items-center gap-2 border-t border-[#3A57B0] pt-3 text-sm text-[#DCE4FF]">
+      <p className="flex items-center gap-2 border-t border-hero-track pt-3 text-sm text-hero-muted">
         <Clock3 className="h-4 w-4" aria-hidden />
         {when}
       </p>
@@ -323,21 +425,21 @@ function LowReading({ value, trend, when }: { value: number; trend: Trend | null
   return (
     <section
       role="alert"
-      className="flex flex-col gap-2.5 rounded-[22px] border-2 border-[#C26A12] bg-[#FFF4E5] px-5 py-[18px] text-foreground dark:bg-[#2b1d10]"
+      className="flex flex-col gap-2.5 rounded-[22px] border-2 border-status-low bg-status-low-surface px-5 py-[18px] text-foreground"
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-[#8A4A06] dark:text-[#f2b27a]">Glicemia baixa</p>
-        <span className="rounded-full bg-[#C26A12] px-3 py-1.5 text-[13px] font-bold text-white">
+        <p className="text-sm font-bold text-status-low-foreground">Glicemia baixa</p>
+        <span className="rounded-full bg-status-low-strong px-3 py-1.5 text-[13px] font-bold text-white">
           Abaixo da meta
         </span>
       </div>
       <div className="flex items-end gap-2">
         <span className="tabular text-[52px] font-extrabold leading-[0.9]">{value}</span>
-        <span className="pb-1 text-[15px] font-semibold text-[#5B4A36] dark:text-[#e8d6c2]">
+        <span className="pb-1 text-[15px] font-semibold text-status-low-muted">
           mg/dL{trend ? ` · ${trend}` : ""}
         </span>
       </div>
-      <p className="text-sm text-[#5B4A36] dark:text-[#e8d6c2]">{when}</p>
+      <p className="text-sm text-status-low-muted">{when}</p>
       <p className="text-[15px] font-medium leading-snug">
         Siga agora o plano para glicemia baixa combinado com sua equipe de saúde.
       </p>
@@ -345,7 +447,7 @@ function LowReading({ value, trend, when }: { value: number; trend: Trend | null
         type="button"
         onClick={remindLater}
         disabled={reminderSet}
-        className="min-h-12 w-full rounded-[14px] border border-[#C26A12] bg-white px-4 text-[15px] font-bold text-[#8A4A06] active:scale-[0.98] disabled:opacity-60 dark:bg-transparent dark:text-[#f2b27a]"
+        className="min-h-12 w-full rounded-[14px] border border-status-low bg-card px-4 text-[15px] font-bold text-status-low-foreground active:scale-[0.98] disabled:opacity-60 dark:bg-transparent"
       >
         {reminderSet ? `Lembrete em ${REMEASURE_MINUTES} min` : "Lembrar de medir de novo"}
       </button>
@@ -353,7 +455,15 @@ function LowReading({ value, trend, when }: { value: number; trend: Trend | null
   );
 }
 
-function TodayCard({ measurements, showNext }: { measurements: Measurement[]; showNext: boolean }) {
+function TodayCard({
+  measurements,
+  showNext,
+  subject,
+}: {
+  measurements: Measurement[];
+  showNext: boolean;
+  subject?: Subject;
+}) {
   const today = getTodayKey();
   const todayItems = measurements.filter((item) => item.date === today);
   const count = todayItems.length;
@@ -400,7 +510,13 @@ function TodayCard({ measurements, showNext }: { measurements: Measurement[]; sh
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-[13px] font-bold text-primary">Hoje</p>
         <h2 className="text-[17px] font-bold">
-          {count >= DAILY_GOAL ? "Missão do dia completa!" : `${count} de ${DAILY_GOAL} medições`}
+          {count >= DAILY_GOAL
+            ? subject
+              ? dayCompleteMessage(subject)
+              : "Missão do dia completa!"
+            : count === 0 && subject
+              ? reminderMessage(subject)
+              : `${count} de ${DAILY_GOAL} medições`}
         </h2>
         {showNext && count < DAILY_GOAL && (
           <p className="text-sm text-muted-foreground">
@@ -525,7 +641,7 @@ function WeekCard({
                 day.done
                   ? "bg-primary text-primary-foreground"
                   : day.isToday
-                    ? "border-2 border-dashed border-[#C9BFAF] dark:border-muted-foreground/40"
+                    ? "border-2 border-dashed border-muted-foreground/40"
                     : "bg-muted",
               )}
             >

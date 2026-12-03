@@ -21,12 +21,19 @@ export function NiveloMark({
       viewBox="0 0 66 40"
       role="img"
       aria-label={label}
-      className={cn("h-10 w-auto", inverse ? "text-white" : "text-hero dark:text-white", className)}
+      className={cn("h-10 w-auto", inverse ? "text-white" : "text-mark", className)}
     >
       <path d={TUNA_BODY} fill="currentColor" />
       <path d={TUNA_FIN} fill="currentColor" />
       <circle cx="12.5" cy="19" r="1.9" className={inverse ? "fill-hero" : "fill-background"} />
-      <path d={TUNA_WAVE} fill="none" stroke="#55C5F2" strokeWidth="3.4" strokeLinecap="round" />
+      {/* O atum acompanha o tema: corpo em --mark, onda em --accent. */}
+      <path
+        d={TUNA_WAVE}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -38,7 +45,7 @@ export function NiveloLogo({ className, inverse }: { className?: string; inverse
       <span
         className={cn(
           "font-[family-name:var(--font-display)] text-base font-semibold tracking-[0.18em]",
-          inverse ? "text-white" : "text-hero dark:text-white",
+          inverse ? "text-white" : "text-mark",
         )}
       >
         NIVELO

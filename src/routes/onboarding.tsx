@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
+  BellOff,
   Check,
   ChevronLeft,
   FileText,
+  HeartHandshake,
   Info,
   LineChart,
   Lock,
@@ -18,34 +20,69 @@ import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { ofSubject, pronounOf, withArticle } from "@/services/careMessages";
 import { localDateKey } from "@/services/healthRecord";
 import {
+  addCareProfile,
   areValidTargets,
   CARE_FOR_LABELS,
   DEFAULT_PROFILE,
   DIABETES_TYPES,
+  isUnderChildAge,
+  PARENTAL_CONSENT_VERSION,
   TARGET_LIMIT_MAX,
   TARGET_LIMIT_MIN,
+  type Article,
+  type CareFor,
+  type DiabetesType,
 } from "@/services/profile";
 
+type Search = { novo?: 1 };
+
 export const Route = createFileRoute("/onboarding")({
+  // ?novo=1 = adicionar outro perfil de criança (um irmão) a uma conta que já existe.
+  validateSearch: (search: Record<string, unknown>): Search =>
+    search.novo === 1 || search.novo === "1" ? { novo: 1 } : {},
   component: Onboarding,
 });
 
-const TOTAL_STEPS = 3;
+type Step = "welcome" | "who" | "child" | "parental" | "data";
+
+const ARTICLE_OPTIONS: Array<{ id: Article | "none"; label: string }> = [
+  { id: "a", label: "Ela" },
+  { id: "o", label: "Ele" },
+  { id: "none", label: "Prefiro não dizer" },
+];
+
+type Draft = {
+  careFor?: CareFor;
+  caregiverName: string;
+  name: string;
+  article?: Article;
+  birthDate?: string;
+  diabetesType: DiabetesType;
+};
 
 function Onboarding() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const { novo } = Route.useSearch();
+  const adding = novo === 1;
   const { profile, setProfile } = useProfile();
   const { measurements } = useMeasurements();
-  // Quem já registrava antes desta tela só precisa dar o consentimento.
-  const returning = measurements.length > 0;
-  const [step, setStep] = useState(0);
+  // Quem já registrava antes desta tela só precisa dar os consentimentos.
+  const returning = !adding && measurements.length > 0;
+  const [draft, setDraft] = useState<Draft>({
+    caregiverName: "",
+    name: "",
+    diabetesType: DEFAULT_PROFILE.diabetesType,
+  });
+  const [step, setStep] = useState<Step>(adding ? "child" : "welcome");
   const [consent, setConsent] = useState(false);
+  const [parentalConsent, setParentalConsent] = useState(false);
   const [customTarget, setCustomTarget] = useState(false);
-  const [targetMin, setTargetMin] = useState(String(profile.targetMin));
-  const [targetMax, setTargetMax] = useState(String(profile.targetMax));
+  const [targetMin, setTargetMin] = useState(String(DEFAULT_PROFILE.targetMin));
+  const [targetMax, setTargetMax] = useState(String(DEFAULT_PROFILE.targetMax));
   const targetsValid = areValidTargets(Number(targetMin), Number(targetMax));
 
   const mustLogin = authEnabled && !loading && !user;
@@ -53,13 +90,21 @@ function Onboarding() {
     if (mustLogin) void navigate({ to: "/login", replace: true });
   }, [mustLogin, navigate]);
 
-  // As medições só chegam do aparelho depois da hidratação (no SSR estão vazias),
-  // então o passo inicial é ajustado aqui e não no useState.
+  // O perfil só chega do aparelho depois da hidratação (no SSR está vazio): o rascunho e o
+  // passo inicial são ajustados aqui. Ao adicionar um irmão, o rascunho começa vazio.
   useEffect(() => {
-    if (returning) setStep(2);
-  }, [returning]);
-
-  useEffect(() => {
+    if (adding) {
+      setDraft((current) => ({ ...current, careFor: "other" }));
+      return;
+    }
+    setDraft({
+      careFor: profile.careFor,
+      caregiverName: profile.caregiverName,
+      name: profile.name,
+      article: profile.article,
+      birthDate: profile.birthDate,
+      diabetesType: profile.diabetesType,
+    });
     setTargetMin(String(profile.targetMin));
     setTargetMax(String(profile.targetMax));
     if (
@@ -68,7 +113,19 @@ function Onboarding() {
     ) {
       setCustomTarget(true);
     }
-  }, [profile.targetMin, profile.targetMax]);
+    // Só na chegada: depois disso o rascunho é da pessoa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adding, profile.activeProfileId]);
+
+  const forOther = draft.careFor === "other";
+  const childUnder12 = forOther && isUnderChildAge(draft.birthDate);
+  // Cuidador que já usava o app com o aceite antigo precisa dar o consentimento parental novo.
+  const needsParental =
+    childUnder12 && (adding || profile.parentalConsentVersion !== PARENTAL_CONSENT_VERSION);
+
+  useEffect(() => {
+    if (returning) setStep(needsParental ? "parental" : "data");
+  }, [returning, needsParental]);
 
   if (authEnabled && (loading || !user)) {
     return (
@@ -78,30 +135,81 @@ function Onboarding() {
     );
   }
 
-  const finish = () => {
+  const flow: Step[] = adding
+    ? ["child", ...(needsParental ? (["parental"] as const) : [])]
+    : returning
+      ? [...(needsParental ? (["parental"] as const) : []), "data"]
+      : [
+          "welcome",
+          "who",
+          ...(forOther ? (["child"] as const) : []),
+          ...(needsParental ? (["parental"] as const) : []),
+          "data",
+        ];
+  const index = Math.max(0, flow.indexOf(step));
+  const next = () => {
+    const following = flow[index + 1];
+    if (following) setStep(following);
+    else finish();
+  };
+  const back = () => {
+    if (index > 0) setStep(flow[index - 1]);
+    else if (adding) void navigate({ to: "/app" });
+  };
+
+  const targets = () => ({
+    targetMin: customTarget && targetsValid ? Number(targetMin) : DEFAULT_PROFILE.targetMin,
+    targetMax: customTarget && targetsValid ? Number(targetMax) : DEFAULT_PROFILE.targetMax,
+  });
+
+  const parentalFields = () =>
+    parentalConsent && needsParental
+      ? {
+          parentalConsentAt: new Date().toISOString(),
+          parentalConsentName: (profile.caregiverName || draft.caregiverName).trim(),
+          parentalConsentVersion: PARENTAL_CONSENT_VERSION,
+        }
+      : {};
+
+  function finish() {
     const now = new Date().toISOString();
-    const keepTargets = !returning && customTarget && targetsValid;
+    if (adding) {
+      addCareProfile({
+        kind: "child",
+        name: draft.name,
+        article: draft.article,
+        birthDate: draft.birthDate,
+        diabetesType: draft.diabetesType,
+        ...targets(),
+        healthRecord: { seenBlocks: [] },
+        healthPrompt: { dismissals: 0 },
+        ...parentalFields(),
+        // Criança de 12 anos ou mais: o aceite LGPD da conta vale como consentimento.
+        ...(needsParental ? {} : { parentalConsentAt: now, parentalConsentVersion: "lgpd-conta" }),
+      });
+      void navigate({ to: "/app", replace: true });
+      return;
+    }
     setProfile({
       ...profile,
-      targetMin: keepTargets
-        ? Number(targetMin)
-        : returning
-          ? profile.targetMin
-          : DEFAULT_PROFILE.targetMin,
-      targetMax: keepTargets
-        ? Number(targetMax)
-        : returning
-          ? profile.targetMax
-          : DEFAULT_PROFILE.targetMax,
+      careFor: draft.careFor,
+      caregiverName: forOther ? draft.caregiverName : draft.name,
+      name: draft.name,
+      article: forOther ? draft.article : undefined,
+      birthDate: draft.birthDate,
+      diabetesType: draft.diabetesType,
+      ...(returning ? {} : targets()),
+      ...parentalFields(),
+      ...(forOther && !needsParental && !profile.parentalConsentAt
+        ? { parentalConsentAt: now, parentalConsentVersion: "lgpd-conta" }
+        : {}),
       consentAt: now,
       onboardedAt: profile.onboardedAt ?? now,
     });
     void navigate({ to: "/app", replace: true });
-  };
+  }
 
-  const canBack = step > 0 && !returning;
-  // Quem cuida de alguém responde sobre a pessoa com diabetes.
-  const forOther = profile.careFor === "other";
+  const canBack = index > 0 || adding;
   const chip = (on: boolean) =>
     cn(
       "min-h-[52px] rounded-[14px] px-3 text-[15px] transition active:scale-[0.97]",
@@ -109,6 +217,128 @@ function Onboarding() {
         ? "bg-cta font-bold text-white"
         : "border border-[#E1D8CA] bg-card font-semibold text-foreground dark:border-border",
     );
+  const input =
+    "h-14 rounded-2xl border-2 border-primary bg-card px-[18px] text-[17px] font-semibold text-foreground outline-none focus:shadow-[0_0_0_5px_rgba(36,83,214,0.12)]";
+  const subject = { name: draft.name || "a criança", article: draft.article };
+
+  const targetCard = (
+    <section className="flex flex-col gap-2.5 rounded-[20px] border border-border bg-card px-4 py-3.5">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-bold">
+          {forOther ? `Meta de glicemia ${ofSubject(subject)}` : "Meta de glicemia"}
+        </span>
+        {!customTarget && (
+          <button
+            type="button"
+            onClick={() => setCustomTarget(true)}
+            className="flex min-h-9 items-center text-sm font-bold text-primary"
+          >
+            Ajustar
+          </button>
+        )}
+      </div>
+      {customTarget ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Mínima (mg/dL)">
+              <input
+                inputMode="numeric"
+                value={targetMin}
+                onChange={(event) => setTargetMin(event.target.value.replace(/\D/g, ""))}
+                className="cozy-input"
+              />
+            </Field>
+            <Field label="Máxima (mg/dL)">
+              <input
+                inputMode="numeric"
+                value={targetMax}
+                onChange={(event) => setTargetMax(event.target.value.replace(/\D/g, ""))}
+                className="cozy-input"
+              />
+            </Field>
+          </div>
+          {!targetsValid && (
+            <p className="text-xs font-bold text-destructive">
+              Use valores entre {TARGET_LIMIT_MIN} e {TARGET_LIMIT_MAX} mg/dL, com a mínima menor
+              que a máxima.
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="flex items-baseline gap-1.5">
+          <b className="font-brand text-[28px] tracking-[-0.02em]">
+            {DEFAULT_PROFILE.targetMin} – {DEFAULT_PROFILE.targetMax}
+          </b>
+          <span className="text-[13px] font-semibold text-muted-foreground">mg/dL</span>
+        </p>
+      )}
+      <div
+        aria-hidden
+        className="h-2 rounded-full bg-[linear-gradient(90deg,#F2B38A_0%,#7FD3A0_18%,#7FD3A0_78%,#F6C27A_100%)]"
+      />
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        Um ponto de partida comum. Combine a meta com a equipe de saúde.
+      </p>
+    </section>
+  );
+
+  const typeChoice = (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-bold">
+        {forOther ? `Tipo de diabetes ${ofSubject(subject)}` : "Tipo de diabetes"}
+      </legend>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup">
+        {DIABETES_TYPES.map((type) => (
+          <button
+            key={type}
+            type="button"
+            role="radio"
+            aria-checked={draft.diabetesType === type}
+            onClick={() => setDraft({ ...draft, diabetesType: type })}
+            className={chip(draft.diabetesType === type)}
+          >
+            {type}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  const birthField = (label: string) => (
+    <label className="flex flex-col gap-2">
+      <span className="text-sm font-bold">{label}</span>
+      <input
+        type="date"
+        max={localDateKey(new Date())}
+        value={draft.birthDate ?? ""}
+        onChange={(event) => setDraft({ ...draft, birthDate: event.target.value || undefined })}
+        className="cozy-input"
+      />
+    </label>
+  );
+
+  const header = (title: ReactNode, subtitle: string, icon?: ReactNode) => (
+    <div className="flex items-center justify-between gap-2 pb-[22px] pt-2">
+      <div className="animate-enter flex flex-col gap-2">
+        <h1 className="font-brand text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white">
+          {title}
+        </h1>
+        <p className="text-[15px] text-white/80">{subtitle}</p>
+      </div>
+      {icon ?? <Tuna className="animate-swim h-12 w-24 shrink-0" />}
+    </div>
+  );
+
+  const continueButton = (disabled: boolean, label = "Continuar") => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={next}
+      className="bg-cta mt-auto h-[58px] rounded-[18px] text-[17px] font-bold text-white transition active:scale-[0.97] disabled:opacity-50"
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-ocean bg-ocean-tide text-foreground">
@@ -120,7 +350,7 @@ function Onboarding() {
             <button
               type="button"
               aria-label="Voltar"
-              onClick={() => setStep(step - 1)}
+              onClick={back}
               className="glass grid h-11 w-11 place-items-center rounded-full text-white active:scale-95"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
@@ -128,23 +358,23 @@ function Onboarding() {
           ) : (
             <span className="w-11" />
           )}
-          {!returning && (
+          {flow.length > 1 && (
             <div
               role="progressbar"
               aria-label="Progresso da entrada"
               aria-valuemin={1}
-              aria-valuemax={TOTAL_STEPS}
-              aria-valuenow={step + 1}
-              aria-valuetext={`Tela ${step + 1} de ${TOTAL_STEPS}`}
+              aria-valuemax={flow.length}
+              aria-valuenow={index + 1}
+              aria-valuetext={`Tela ${index + 1} de ${flow.length}`}
               className="flex items-center gap-1.5"
             >
-              {Array.from({ length: TOTAL_STEPS }, (_, index) => (
+              {flow.map((item, i) => (
                 <span
-                  key={index}
+                  key={item}
                   className={cn(
                     "h-2 rounded-full transition-all duration-300",
-                    index === step ? "w-6" : "w-2",
-                    index <= step ? "bg-white" : "bg-white/35",
+                    i === index ? "w-6" : "w-2",
+                    i <= index ? "bg-white" : "bg-white/35",
                   )}
                 />
               ))}
@@ -153,8 +383,8 @@ function Onboarding() {
           <span className="w-11" />
         </div>
 
-        {step === 0 && (
-          <div key="s0" className="flex flex-1 flex-col pb-7">
+        {step === "welcome" && (
+          <div key="welcome" className="flex flex-1 flex-col pb-7">
             <div className="flex flex-1 items-center justify-center">
               <div
                 role="img"
@@ -169,7 +399,7 @@ function Onboarding() {
                 className="glass animate-enter self-start rounded-full px-3.5 py-2 text-[13px] font-bold text-white"
                 style={{ animationDelay: "0.1s" }}
               >
-                3 telas · menos de 1 minuto
+                Menos de 2 minutos
               </span>
               <h1
                 className="animate-enter font-brand text-[44px] font-extrabold leading-none tracking-[-0.03em] text-white"
@@ -188,7 +418,7 @@ function Onboarding() {
               </p>
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={next}
                 className="animate-enter mt-2.5 flex h-[60px] items-center justify-center gap-2.5 rounded-[20px] bg-white text-[17px] font-extrabold text-[#0B1E5B] shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition active:scale-[0.97]"
                 style={{ animationDelay: "0.4s" }}
               >
@@ -211,212 +441,250 @@ function Onboarding() {
           </div>
         )}
 
-        {step === 1 && (
-          <div key="s1" className="flex flex-1 flex-col">
-            <div className="flex items-center justify-between gap-2 pb-[22px] pt-2">
-              <div className="animate-enter flex flex-col gap-2">
-                <h1 className="font-brand text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white">
-                  Conta um pouco
-                  <br />
-                  sobre você
-                </h1>
-                <p className="text-[15px] text-white/80">Assim o app fica com a sua cara.</p>
-              </div>
-              <Tuna className="animate-swim h-12 w-24 shrink-0" />
-            </div>
+        {step === "who" && (
+          <div key="who" className="flex flex-1 flex-col">
+            {header(
+              <>
+                Conta um pouco
+                <br />
+                sobre você
+              </>,
+              "Assim o app fica com a sua cara.",
+            )}
             <Sheet>
               <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
-                <fieldset
-                  className="animate-enter flex flex-col gap-2"
-                  style={{ animationDelay: "0.05s" }}
-                >
+                <fieldset className="animate-enter flex flex-col gap-2">
                   <legend className="mb-2 text-sm font-bold">Para quem é o NIVELO?</legend>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup">
-                    {(Object.keys(CARE_FOR_LABELS) as Array<keyof typeof CARE_FOR_LABELS>).map(
-                      (key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          role="radio"
-                          aria-checked={profile.careFor === key}
-                          onClick={() => setProfile({ ...profile, careFor: key })}
-                          className={chip(profile.careFor === key)}
-                        >
-                          {CARE_FOR_LABELS[key]}
-                        </button>
-                      ),
-                    )}
+                    {(Object.keys(CARE_FOR_LABELS) as CareFor[]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        aria-checked={draft.careFor === key}
+                        onClick={() => setDraft({ ...draft, careFor: key })}
+                        className={chip(draft.careFor === key)}
+                      >
+                        {key === "other" ? "Para uma criança que eu cuido" : CARE_FOR_LABELS[key]}
+                      </button>
+                    ))}
                   </div>
                 </fieldset>
-                <label
-                  className="animate-enter flex flex-col gap-2"
-                  style={{ animationDelay: "0.1s" }}
-                >
-                  <span className="text-sm font-bold">
-                    {forOther ? "Qual o nome de quem você cuida?" : "Como podemos te chamar?"}
-                  </span>
+                {forOther ? (
+                  <label className="animate-enter flex flex-col gap-2">
+                    <span className="text-sm font-bold">Como você se chama?</span>
+                    <input
+                      value={draft.caregiverName}
+                      onChange={(event) =>
+                        setDraft({ ...draft, caregiverName: event.target.value })
+                      }
+                      placeholder="Seu nome ou apelido"
+                      autoComplete="given-name"
+                      className={input}
+                    />
+                    <span className="text-[13px] text-muted-foreground">
+                      Aparece como quem registrou cada medição.
+                    </span>
+                  </label>
+                ) : draft.careFor === "self" ? (
+                  <>
+                    <label className="animate-enter flex flex-col gap-2">
+                      <span className="text-sm font-bold">Como podemos te chamar?</span>
+                      <input
+                        value={draft.name}
+                        onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                        placeholder="Seu nome ou apelido"
+                        autoComplete="given-name"
+                        className={input}
+                      />
+                    </label>
+                    {birthField("Sua data de nascimento")}
+                    {typeChoice}
+                    {targetCard}
+                  </>
+                ) : null}
+                {continueButton(
+                  !draft.careFor ||
+                    (forOther ? !draft.caregiverName.trim() : customTarget && !targetsValid),
+                )}
+              </div>
+            </Sheet>
+          </div>
+        )}
+
+        {step === "child" && (
+          <div key="child" className="flex flex-1 flex-col">
+            {header(
+              adding ? (
+                <>
+                  Novo perfil
+                  <br />
+                  de criança
+                </>
+              ) : (
+                <>
+                  Agora, sobre
+                  <br />a criança
+                </>
+              ),
+              "Cada criança tem o seu histórico e a sua meta.",
+            )}
+            <Sheet>
+              <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
+                <label className="animate-enter flex flex-col gap-2">
+                  <span className="text-sm font-bold">Qual o nome da criança?</span>
                   <input
-                    value={profile.name}
-                    onChange={(event) => setProfile({ ...profile, name: event.target.value })}
-                    placeholder={forOther ? "Nome ou apelido" : "Seu nome ou apelido"}
-                    autoComplete={forOther ? "off" : "given-name"}
-                    className="h-14 rounded-2xl border-2 border-primary bg-card px-[18px] text-[17px] font-semibold text-foreground outline-none focus:shadow-[0_0_0_5px_rgba(36,83,214,0.12)]"
+                    value={draft.name}
+                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                    placeholder="Nome ou apelido"
+                    autoComplete="off"
+                    className={input}
                   />
                 </label>
-                <label
-                  className="animate-enter flex flex-col gap-2"
-                  style={{ animationDelay: "0.15s" }}
-                >
-                  <span className="text-sm font-bold">
-                    {forOther ? "Data de nascimento dessa pessoa" : "Sua data de nascimento"}
-                  </span>
-                  <input
-                    type="date"
-                    max={localDateKey(new Date())}
-                    value={profile.birthDate ?? ""}
-                    onChange={(event) =>
-                      setProfile({ ...profile, birthDate: event.target.value || undefined })
-                    }
-                    className="cozy-input"
-                  />
-                </label>
-                <fieldset
-                  className="animate-enter flex flex-col gap-2"
-                  style={{ animationDelay: "0.2s" }}
-                >
-                  <legend className="mb-2 text-sm font-bold">
-                    {forOther ? "Tipo de diabetes dessa pessoa" : "Tipo de diabetes"}
-                  </legend>
-                  <div className="grid grid-cols-2 gap-2" role="radiogroup">
-                    {DIABETES_TYPES.map((type) => {
-                      const on = profile.diabetesType === type;
+                <fieldset className="animate-enter flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-bold">Como falamos dela ou dele?</legend>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                    {ARTICLE_OPTIONS.map((option) => {
+                      const on = (draft.article ?? "none") === option.id;
                       return (
                         <button
-                          key={type}
+                          key={option.id}
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          onClick={() => setProfile({ ...profile, diabetesType: type })}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              article: option.id === "none" ? undefined : option.id,
+                            })
+                          }
                           className={chip(on)}
                         >
-                          {type}
+                          {option.label}
                         </button>
                       );
                     })}
                   </div>
-                </fieldset>
-                <section
-                  className="animate-enter flex flex-col gap-2.5 rounded-[20px] border border-border bg-card px-4 py-3.5"
-                  style={{ animationDelay: "0.3s" }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold">Meta de glicemia</span>
-                    {!customTarget && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomTarget(true)}
-                        className="flex min-h-9 items-center text-sm font-bold text-primary"
-                      >
-                        Ajustar
-                      </button>
-                    )}
-                  </div>
-                  {customTarget ? (
-                    <>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Field label="Mínima (mg/dL)">
-                          <input
-                            inputMode="numeric"
-                            value={targetMin}
-                            onChange={(event) =>
-                              setTargetMin(event.target.value.replace(/\D/g, ""))
-                            }
-                            className="cozy-input"
-                          />
-                        </Field>
-                        <Field label="Máxima (mg/dL)">
-                          <input
-                            inputMode="numeric"
-                            value={targetMax}
-                            onChange={(event) =>
-                              setTargetMax(event.target.value.replace(/\D/g, ""))
-                            }
-                            className="cozy-input"
-                          />
-                        </Field>
-                      </div>
-                      {!targetsValid && (
-                        <p className="text-xs font-bold text-destructive">
-                          Use valores entre {TARGET_LIMIT_MIN} e {TARGET_LIMIT_MAX} mg/dL, com a
-                          mínima menor que a máxima.
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="flex items-baseline gap-1.5">
-                      <b className="font-brand text-[28px] tracking-[-0.02em]">
-                        {DEFAULT_PROFILE.targetMin} – {DEFAULT_PROFILE.targetMax}
-                      </b>
-                      <span className="text-[13px] font-semibold text-muted-foreground">mg/dL</span>
-                    </p>
+                  {draft.name.trim() && (
+                    <span className="text-[13px] text-muted-foreground">
+                      Vamos perguntar: “Como {withArticle(subject)} está hoje?”
+                    </span>
                   )}
-                  <div
-                    aria-hidden
-                    className="h-2 rounded-full bg-[linear-gradient(90deg,#F2B38A_0%,#7FD3A0_18%,#7FD3A0_78%,#F6C27A_100%)]"
-                  />
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">
-                    Um ponto de partida comum. Combine a sua com a equipe de saúde.
-                  </p>
-                </section>
+                </fieldset>
+                {birthField("Data de nascimento")}
+                {typeChoice}
+                {targetCard}
+                {continueButton(
+                  !draft.name.trim() || !draft.birthDate || (customTarget && !targetsValid),
+                  !needsParental && adding ? "Criar perfil" : "Continuar",
+                )}
+              </div>
+            </Sheet>
+          </div>
+        )}
+
+        {step === "parental" && (
+          <div key="parental" className="flex min-h-0 flex-1 flex-col">
+            {header(
+              <>
+                Autorização
+                <br />
+                do responsável
+              </>,
+              "Exigida pela LGPD para crianças até 12 anos.",
+              <span
+                className="glass animate-enter grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[22px] text-white"
+                aria-hidden
+              >
+                <HeartHandshake className="h-8 w-8" strokeWidth={1.8} />
+              </span>,
+            )}
+            <Sheet>
+              <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-5">
+                <p className="text-sm leading-relaxed text-[#3D4659] dark:text-muted-foreground">
+                  Como {withArticle(subject)} tem menos de 12 anos, a Lei Geral de Proteção de Dados
+                  (art. 14) pede a autorização específica de um dos pais ou do responsável legal
+                  para tratar os dados de saúde {pronounOf(draft.article)}.
+                </p>
+                <ul className="rounded-[20px] border border-border bg-card px-3.5 py-0.5">
+                  <ConsentItem
+                    icon={<LineChart className="h-[18px] w-[18px]" />}
+                    tile="bg-secondary text-primary"
+                    title="O que registramos"
+                  >
+                    As glicemias e as doses de insulina {ofSubject(subject)} que você informar, e a
+                    ficha de saúde, se você quiser preencher.
+                  </ConsentItem>
+                  <ConsentItem
+                    icon={<FileText className="h-[18px] w-[18px]" />}
+                    tile="bg-success text-success-foreground"
+                    title="Para quê"
+                  >
+                    Só para montar o diário e o relatório que você leva às consultas.
+                  </ConsentItem>
+                  <ConsentItem
+                    icon={<RotateCcw className="h-[18px] w-[18px]" />}
+                    tile="bg-muted text-muted-foreground"
+                    title="Você pode desistir"
+                  >
+                    Dá para exportar ou excluir os dados {ofSubject(subject)} a qualquer momento, no
+                    Perfil.
+                  </ConsentItem>
+                </ul>
+              </div>
+              <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background px-5 pb-7 pt-3">
+                <ConsentCheckbox checked={parentalConsent} onChange={setParentalConsent}>
+                  Sou mãe, pai ou responsável legal por {draft.name.trim() || "essa criança"} e
+                  autorizo o tratamento dos dados de saúde {pronounOf(draft.article)} para essas
+                  finalidades.
+                </ConsentCheckbox>
                 <button
                   type="button"
-                  disabled={customTarget && !targetsValid}
-                  onClick={() => setStep(2)}
-                  className="bg-cta mt-auto h-[58px] rounded-[18px] text-[17px] font-bold text-white transition active:scale-[0.97] disabled:opacity-50"
+                  disabled={!parentalConsent}
+                  onClick={next}
+                  className={cn(
+                    "h-14 rounded-[18px] text-[17px] font-bold transition",
+                    parentalConsent
+                      ? "bg-cta text-white active:scale-[0.97]"
+                      : "bg-[#E4DDD2] text-base text-muted-foreground dark:bg-muted",
+                  )}
                 >
-                  Continuar
+                  {parentalConsent
+                    ? adding
+                      ? "Autorizar e criar perfil"
+                      : "Autorizar e continuar"
+                    : "Marque a autorização para continuar"}
                 </button>
               </div>
             </Sheet>
           </div>
         )}
 
-        {step === 2 && (
-          <div key="s2" className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-between gap-2 pb-[18px] pt-1">
-              <div className="animate-enter flex flex-col gap-2">
-                <h1 className="font-brand text-[32px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white">
-                  Seus dados
-                  <br />
-                  de saúde
-                </h1>
-                <p className="text-sm text-white/80">
-                  {returning
-                    ? "Atualizamos o app. Confira como cuidamos dos seus dados."
-                    : "Leia com atenção antes de continuar."}
-                </p>
-              </div>
+        {step === "data" && (
+          <div key="data" className="flex min-h-0 flex-1 flex-col">
+            {header(
+              <>
+                Seus dados
+                <br />
+                de saúde
+              </>,
+              returning
+                ? "Atualizamos o app. Confira como cuidamos dos dados."
+                : "Leia com atenção antes de continuar.",
               <span
                 className="glass animate-enter grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[22px] text-white"
-                style={{ animationDelay: "0.1s" }}
                 aria-hidden
               >
                 <ShieldCheck className="h-8 w-8" strokeWidth={1.8} />
-              </span>
-            </div>
+              </span>,
+            )}
             <Sheet>
               <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-5">
-                <p
-                  className="animate-enter text-sm leading-relaxed text-[#3D4659] dark:text-muted-foreground"
-                  style={{ animationDelay: "0.1s" }}
-                >
-                  Para oferecer o diário de glicemia, o NIVELO precisa tratar informações sobre a
-                  sua saúde. Abaixo explicamos, de forma objetiva, como isso é feito.
+                <p className="text-sm leading-relaxed text-[#3D4659] dark:text-muted-foreground">
+                  Para oferecer o diário de glicemia, o NIVELO precisa tratar informações de saúde.
+                  Abaixo explicamos, de forma objetiva, como isso é feito.
                 </p>
-                <ul
-                  className="animate-enter rounded-[20px] border border-border bg-card px-3.5 py-0.5"
-                  style={{ animationDelay: "0.2s" }}
-                >
+                <ul className="rounded-[20px] border border-border bg-card px-3.5 py-0.5">
                   <ConsentItem
                     icon={<LineChart className="h-[18px] w-[18px]" />}
                     tile="bg-secondary text-primary"
@@ -427,15 +695,15 @@ function Onboarding() {
                   </ConsentItem>
                   <ConsentItem
                     icon={<FileText className="h-[18px] w-[18px]" />}
-                    tile="bg-[#E6F1EA] text-[#1F6B40] dark:bg-[#15291f] dark:text-[#8fd6a5]"
+                    tile="bg-success text-success-foreground"
                     title="Finalidade"
                   >
-                    As informações são utilizadas exclusivamente para compor o seu diário e gerar o
+                    As informações são utilizadas exclusivamente para compor o diário e gerar o
                     relatório para as consultas.
                   </ConsentItem>
                   <ConsentItem
                     icon={<Lock className="h-[18px] w-[18px]" />}
-                    tile="bg-[#FFF4E5] text-[#8A4A06] dark:bg-[#2b1d10] dark:text-[#f2b27a]"
+                    tile="bg-warning text-warning-foreground"
                     title="Armazenamento e segurança"
                   >
                     {authEnabled
@@ -444,53 +712,45 @@ function Onboarding() {
                   </ConsentItem>
                   <ConsentItem
                     icon={<Share2 className="h-[18px] w-[18px]" />}
-                    tile="bg-[#EEF0FF] text-[#4B4FC9] dark:bg-secondary dark:text-secondary-foreground"
+                    tile="bg-secondary text-secondary-foreground"
                     title="Compartilhamento"
                   >
-                    Seus dados não são compartilhados com terceiros sem a sua autorização, por
-                    exemplo, quando você envia o relatório ao seu médico.
+                    Os dados não são compartilhados com terceiros sem a sua autorização, por
+                    exemplo, quando você envia o relatório ao médico.
                   </ConsentItem>
                   <ConsentItem
                     icon={<RotateCcw className="h-[18px] w-[18px]" />}
                     tile="bg-muted text-muted-foreground"
                     title="Seus direitos"
                   >
-                    Você pode consultar, corrigir, exportar ou excluir seus dados a qualquer
-                    momento, no Perfil.
+                    Você pode consultar, corrigir, exportar ou excluir os dados a qualquer momento,
+                    no Perfil.
                   </ConsentItem>
+                  {forOther && (
+                    <ConsentItem
+                      icon={<BellOff className="h-[18px] w-[18px]" />}
+                      tile="bg-muted text-muted-foreground"
+                      title="Lembrete não é alarme"
+                    >
+                      O NIVELO não monitora {withArticle(subject)}. Os lembretes avisam a hora de
+                      medir, mas não acompanham a glicemia sozinhos.
+                    </ConsentItem>
+                  )}
                 </ul>
-                <div
-                  className="animate-enter flex items-start gap-3 rounded-2xl bg-secondary p-3.5"
-                  style={{ animationDelay: "0.3s" }}
-                >
+                <div className="flex items-start gap-3 rounded-2xl bg-secondary p-3.5">
                   <Info className="mt-px h-5 w-5 shrink-0 text-secondary-foreground" />
                   <p className="text-[13px] leading-relaxed text-foreground">
                     <b>Aviso importante.</b> O NIVELO é uma ferramenta de registro e não é um
-                    dispositivo médico. As informações exibidas não substituem a orientação da sua
+                    dispositivo médico. As informações exibidas não substituem a orientação da
                     equipe de saúde.
                   </p>
                 </div>
               </div>
               <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background px-5 pb-7 pt-3">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={consent}
-                  onClick={() => setConsent(!consent)}
-                  className="flex items-start gap-3 rounded-2xl border border-[#E1D8CA] bg-card p-3.5 text-left text-foreground transition active:scale-[0.98] dark:border-border"
-                >
-                  {consent ? (
-                    <span className="bg-cta animate-pop grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg">
-                      <Check className="h-[15px] w-[15px] text-white" strokeWidth={3.5} />
-                    </span>
-                  ) : (
-                    <span className="h-[26px] w-[26px] shrink-0 rounded-lg border-2 border-[#9AA1B0]" />
-                  )}
-                  <span className="text-sm font-semibold leading-snug">
-                    Declaro que li as informações acima e autorizo o tratamento dos meus dados de
-                    saúde para as finalidades descritas.
-                  </span>
-                </button>
+                <ConsentCheckbox checked={consent} onChange={setConsent}>
+                  Declaro que li as informações acima e autorizo o tratamento dos dados de saúde
+                  para as finalidades descritas.
+                </ConsentCheckbox>
                 <button
                   type="button"
                   disabled={!consent}
@@ -510,6 +770,35 @@ function Onboarding() {
         )}
       </div>
     </div>
+  );
+}
+
+function ConsentCheckbox({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex items-start gap-3 rounded-2xl border border-[#E1D8CA] bg-card p-3.5 text-left text-foreground transition active:scale-[0.98] dark:border-border"
+    >
+      {checked ? (
+        <span className="bg-cta animate-pop grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg">
+          <Check className="h-[15px] w-[15px] text-white" strokeWidth={3.5} />
+        </span>
+      ) : (
+        <span className="h-[26px] w-[26px] shrink-0 rounded-lg border-2 border-[#9AA1B0]" />
+      )}
+      <span className="text-sm font-semibold leading-snug">{children}</span>
+    </button>
   );
 }
 

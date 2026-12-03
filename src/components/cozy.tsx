@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NiveloMark } from "@/components/NiveloMark";
 import { useProfile } from "@/hooks/useProfile";
+import { recordedByLine } from "@/services/careMessages";
 import { cn } from "@/lib/utils";
 import { getPeriodLabel, periods, type Measurement, type PeriodId } from "@/types/measurement";
 
@@ -229,6 +230,9 @@ export function MeasurementCard({
   onEdit?: (measurement: Measurement) => void;
   onDelete?: (measurement: Measurement) => void;
 }) {
+  const { profile } = useProfile();
+  // No perfil cuidador, mostra quem registrou (Bloco A).
+  const recorded = profile.careFor === "other" ? recordedByLine(measurement.recordedBy) : "";
   return (
     <CozyCard className="p-3">
       <div className="flex items-center gap-3">
@@ -243,6 +247,7 @@ export function MeasurementCard({
           <p className="text-xs font-medium text-muted-foreground">
             {measurement.time || "Sem horário"}
             {measurement.insulinUnits ? ` · ${measurement.insulinUnits}U` : ""}
+            {recorded ? ` · ${recorded}` : ""}
           </p>
           {measurement.notes && (
             <p className="mt-1 truncate text-xs text-muted-foreground">{measurement.notes}</p>

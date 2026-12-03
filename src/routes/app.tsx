@@ -6,6 +6,7 @@ import { PixelMascot } from "@/components/cozy";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { hasPulledFor } from "@/services/cloudSync";
+import { isUnderChildAge, PARENTAL_CONSENT_VERSION } from "@/services/profile";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -25,7 +26,13 @@ function AppLayout() {
   // Só decide depois de baixar o perfil da conta; num aparelho novo o perfil local
   // ainda está vazio e mandaria quem já fez a entrada para ela de novo.
   const profileReady = !authEnabled || (user ? hasPulledFor(user.id) : false);
-  const mustOnboard = profileReady && (!profile.consentAt || !profile.onboardedAt);
+  // Criança de até 12 anos sem o consentimento parental desta versão (LGPD art. 14).
+  const needsParentalConsent =
+    profile.careFor === "other" &&
+    isUnderChildAge(profile.birthDate) &&
+    profile.parentalConsentVersion !== PARENTAL_CONSENT_VERSION;
+  const mustOnboard =
+    profileReady && (!profile.consentAt || !profile.onboardedAt || needsParentalConsent);
 
   // Redireciona uma vez só. <Navigate> dispara de novo a cada render e entra em laço,
   // porque useLocation re-renderiza este layout durante a navegação.

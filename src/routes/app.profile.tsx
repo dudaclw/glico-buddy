@@ -188,6 +188,13 @@ function Profile() {
             value={profile.careFor ? CARE_FOR_LABELS[profile.careFor] : "Não informado"}
             onClick={() => setEditing(true)}
           />
+          {profile.careFor === "other" && (
+            <Row
+              label="Seu nome"
+              value={profile.caregiverName.trim() || "Não informado"}
+              onClick={() => setEditing(true)}
+            />
+          )}
           <Row label="Nome" value={name || "Não informado"} onClick={() => setEditing(true)} />
           <Row
             label="Tipo de diabetes"
@@ -496,6 +503,16 @@ function EditProfileDialog({
             value={profile.careFor}
             onChange={(careFor) => setProfile({ ...profile, careFor })}
           />
+          {profile.careFor === "other" && (
+            <Field label="Seu nome (aparece em quem registrou)">
+              <input
+                value={profile.caregiverName}
+                onChange={(event) => setProfile({ ...profile, caregiverName: event.target.value })}
+                placeholder="Seu nome ou apelido"
+                className="cozy-input"
+              />
+            </Field>
+          )}
           <Field label={profile.careFor === "other" ? "Nome de quem você cuida" : "Nome"}>
             <input
               value={profile.name}
