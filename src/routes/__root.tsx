@@ -16,6 +16,7 @@ import { useEffect } from "react";
 import { useProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
 import { AuthProvider } from "@/lib/auth";
+import { isCaregiverView } from "@/services/profile";
 
 const THEME_INIT_SCRIPT = `
 (() => {
@@ -37,10 +38,12 @@ const THEME_INIT_SCRIPT = `
   root.classList.remove("light", "dark");
   root.classList.add(theme);
 
-  // Perfil cuidador usa o tema Acolhedor (design system NIVELO).
+  // Perfil de criança aberto usa o tema Acolhedor (design system NIVELO).
   try {
-    const profile = JSON.parse(localStorage.getItem("glicotrack_profile") || "{}");
-    root.classList.toggle("acolhedor", profile.careFor === "other");
+    const care = JSON.parse(localStorage.getItem("glicotrack_care_profiles") || "{}");
+    const profiles = Array.isArray(care.profiles) ? care.profiles : [];
+    const active = profiles.find((p) => p.id === care.activeId) || profiles[0];
+    root.classList.toggle("acolhedor", Boolean(active && active.kind === "child"));
   } catch {}
   root.style.colorScheme = theme === "dark" ? "dark" : "only light";
 
@@ -150,7 +153,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useTheme();
   const { profile } = useProfile();
-  const acolhedor = profile.careFor === "other";
+  const acolhedor = isCaregiverView(profile);
   useEffect(() => {
     document.documentElement.classList.toggle("acolhedor", acolhedor);
   }, [acolhedor]);

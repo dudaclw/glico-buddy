@@ -41,8 +41,28 @@ export type FarmAdvanceResult = {
   completedPlants: FarmPlant[];
 };
 
-export const FARM_PLOT_COUNT = 5;
+// Desbloqueio progressivo (Bloco C): a fazenda abre no 1º dia com 3 canteiros; o 4º e o
+// 5º se abrem sozinhos com dias de registro, e o 6º e o 7º são comprados com ATP.
+export const FARM_PLOT_COUNT = 3;
 export const FARM_MAX_PLOT_COUNT = 7;
+
+// Canteiros que se abrem com o hábito: número do canteiro e dias com registro necessários.
+export const FARM_USAGE_UNLOCKS = [
+  { plot: 4, days: 3 },
+  { plot: 5, days: 7 },
+] as const;
+
+/** Quantos canteiros os dias com registro já abriram. */
+export function plotsUnlockedByUsage(daysWithRecords: number) {
+  return (
+    FARM_PLOT_COUNT + FARM_USAGE_UNLOCKS.filter((unlock) => daysWithRecords >= unlock.days).length
+  );
+}
+
+/** O próximo canteiro que abre com o uso, se ainda houver algum. */
+export function nextUsageUnlock(currentPlotCount: number) {
+  return FARM_USAGE_UNLOCKS.find((unlock) => unlock.plot > currentPlotCount) ?? null;
+}
 
 // Preço do próximo canteiro, do 6º em diante.
 const FARM_PLOT_PRICES: Record<number, number> = {

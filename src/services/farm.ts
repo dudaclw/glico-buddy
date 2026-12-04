@@ -4,6 +4,7 @@ import {
   getFarmPlantStage,
   getPlantHealth,
   getNextPlotPrice,
+  plotsUnlockedByUsage,
   type Farm,
   type FarmAdvanceResult,
   type FarmPlant,
@@ -19,6 +20,7 @@ import {
   type FarmInventoryItem,
 } from "@/services/farmShop";
 import { recordHarvest } from "@/services/farmCollection";
+import { getMeasurements } from "@/services/measurements";
 import { addCareDrops, spendAtp } from "@/services/rewards";
 
 export const FARM_STORAGE_KEY = "glicotrack_farm";
@@ -51,10 +53,20 @@ function createInitialPlots(plotCount = FARM_PLOT_COUNT): FarmPlot[] {
   }));
 }
 
-export function createEmptyFarm(totalMeasurements = 0): Farm {
+/** Dias diferentes com pelo menos um registro (todos os perfis da conta). */
+export function getDaysWithRecords() {
+  return new Set(getMeasurements().map((item) => item.date)).size;
+}
+
+function usagePlotCount() {
+  return canUseStorage() ? plotsUnlockedByUsage(getDaysWithRecords()) : FARM_PLOT_COUNT;
+}
+
+// Sem ler o aparelho: serve de estado inicial igual no servidor e no cliente (hidratação).
+export function createEmptyFarm(totalMeasurements = 0, plotCount = FARM_PLOT_COUNT): Farm {
   return {
     totalMeasurements,
-    plots: createInitialPlots(),
+    plots: createInitialPlots(plotCount),
     plants: [],
   };
 }
@@ -127,9 +139,10 @@ function normalizeFarm(value: unknown): Farm | null {
   const normalizedPlots = Array.isArray(item.plots)
     ? item.plots.map(normalizePlot).filter((plot): plot is FarmPlot => Boolean(plot))
     : [];
-  // A quantidade de canteiros desbloqueados vem do próprio estado salvo
-  // (limitada entre o mínimo inicial e o máximo comprável).
-  const plots: FarmPlot[] = createInitialPlots(normalizedPlots.length).map((defaultPlot) => {
+  // A quantidade de canteiros vem do estado salvo (quem já tinha 5 não perde nenhum) ou dos
+  // dias com registro, o que for maior, limitada entre o mínimo inicial e o máximo.
+  const plotCount = Math.max(normalizedPlots.length, usagePlotCount());
+  const plots: FarmPlot[] = createInitialPlots(plotCount).map((defaultPlot) => {
     const storedPlot = normalizedPlots.find((plot) => plot.id === defaultPlot.id);
     if (!storedPlot) return defaultPlot;
 
@@ -168,7 +181,7 @@ export function getFarm(totalMeasurements = 0): Farm {
   try {
     const raw = window.localStorage.getItem(FARM_STORAGE_KEY);
     if (!raw) {
-      const farm = createEmptyFarm(totalMeasurements);
+      const farm = createEmptyFarm(totalMeasurements, usagePlotCount());
       saveFarm(farm);
       return farm;
     }
@@ -176,7 +189,7 @@ export function getFarm(totalMeasurements = 0): Farm {
     const parsed = JSON.parse(raw);
     const farm = normalizeFarm(parsed);
     if (!farm) {
-      const emptyFarm = createEmptyFarm(totalMeasurements);
+      const emptyFarm = createEmptyFarm(totalMeasurements, usagePlotCount());
       saveFarm(emptyFarm);
       return emptyFarm;
     }

@@ -32,4 +32,14 @@ assert.equal(pronounOf(undefined), "dessa criança");
 assert.equal(recordedByLine("paulo henrique"), "registrado por Paulo");
 assert.equal(recordedByLine(undefined), "");
 
+// Perfil de criança ainda sem nome: palavra comum, sem virar nome próprio.
+assert.equal(
+  homeTitle({ name: "criança", article: "a", generic: true }),
+  "Como a criança está hoje?",
+);
+assert.equal(
+  reminderMessage({ name: "criança", article: "a", generic: true }),
+  "Vamos checar a glicemia da criança?",
+);
+
 console.log("care messages ok");

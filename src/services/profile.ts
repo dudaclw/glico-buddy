@@ -61,6 +61,8 @@ export type UserProfile = {
   caregiverName: string;
   article?: Article;
   activeProfileId?: string;
+  /** Tipo do perfil aberto. Define o tema e o tom dos textos (Regras de produto). */
+  kind?: CareProfileKind;
   parentalConsentAt?: string;
   parentalConsentName?: string;
   parentalConsentVersion?: string;
@@ -161,6 +163,7 @@ function normalizeProfile(value: unknown): UserProfile {
     caregiverName: typeof item.caregiverName === "string" ? item.caregiverName.slice(0, 60) : "",
     article: item.article === "a" || item.article === "o" ? item.article : undefined,
     activeProfileId: typeof item.activeProfileId === "string" ? item.activeProfileId : undefined,
+    kind: item.kind === "child" || item.kind === "self" ? item.kind : undefined,
     parentalConsentAt: isoDate(item.parentalConsentAt),
     parentalConsentName:
       typeof item.parentalConsentName === "string" ? item.parentalConsentName : undefined,
@@ -308,6 +311,14 @@ export function addCareProfile(input: Omit<CareProfile, "id" | "createdAt">) {
   return profile;
 }
 
+/**
+ * Visão do cuidador: o perfil aberto é de uma criança. É a regra única para o tema
+ * (Acolhedor x Padrão) e para o tom dos textos, para os dois nunca se desencontrarem.
+ */
+export function isCaregiverView(profile: Pick<UserProfile, "kind">) {
+  return profile.kind === "child";
+}
+
 export function isUnderChildAge(birthDate: string | undefined) {
   const age = ageInYears(birthDate);
   return age !== undefined && age < CHILD_AGE_LIMIT;
@@ -318,7 +329,7 @@ export function getUserProfile(): UserProfile {
   if (!canUseStorage()) return account;
   const active = activeCareProfile();
   if (!active) return account;
-  const { id, createdAt: _createdAt, kind: _kind, ...subject } = active;
+  const { id, createdAt: _createdAt, ...subject } = active;
   return { ...account, ...subject, activeProfileId: id };
 }
 
@@ -333,7 +344,7 @@ export function saveUserProfile(profile: UserProfile) {
     const updated: CareProfile = {
       ...active,
       ...subjectFields(normalized),
-      kind: kindFor(normalized.careFor),
+      kind: normalized.kind ?? kindFor(normalized.careFor),
     };
     writeCareState({
       activeId: active.id,

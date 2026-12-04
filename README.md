@@ -45,7 +45,7 @@ Repositório: <https://github.com/dudaclw/glico-buddy>
 
 | Ação | ATP |
 | --- | --- |
-| Registro **dentro do alvo** (70–180 mg/dL) | +10 |
+| Registro de glicemia, **qualquer que seja o valor** | +10 |
 | Registro com insulina informada | +5 |
 | 3º período registrado no dia | +15 (bônus) |
 | Colher uma planta | `10 + registros necessários × 2` |
@@ -54,7 +54,7 @@ Repositório: <https://github.com/dudaclw/glico-buddy>
 Regras anti-abuso, para o jogo premiar o hábito e não incentivar esconder valores:
 
 - Cada **período do dia rende ATP uma única vez**, com limite de **4 registros premiados por dia**. Apagar e registrar de novo não paga outra vez.
-- Leituras **fora do alvo não rendem ATP**, mas ocupam o período e **contam para o crescimento da fazenda**. Não existe vantagem em omitir ou trocar uma medição alta.
+- O ATP vem **só do hábito de registrar**: uma leitura alta ou baixa rende o mesmo que uma na meta, e a ficha de saúde não rende ATP. Não existe vantagem em omitir ou trocar uma medição.
 - Medições **importadas** por JSON não geram ATP nem fazem a fazenda crescer.
 - A colheita depende do tamanho da semente, não do valor da glicemia.
 - Os marcos de sequência só valem enquanto a sequência atual os sustenta. Se ela quebrar, dá para conquistá-los de novo no ciclo seguinte.
@@ -62,7 +62,7 @@ Regras anti-abuso, para o jogo premiar o hábito e não incentivar esconder valo
 ### Plantando e colhendo
 
 1. Compre uma semente na lojinha com ATP.
-2. Plante em um canteiro vazio. Você começa com **5 canteiros**, e pode comprar o 6º (150 ATP) e o 7º (300 ATP).
+2. Plante em um canteiro vazio. A fazenda abre no 1º dia com **3 canteiros**. O 4º e o 5º se abrem sozinhos com **3 e 7 dias com registro**, e o 6º (150 ATP) e o 7º (300 ATP) são comprados.
 3. Cada registro que conta faz **todas as plantas crescerem 1 passo**: semente, brotinho, crescendo e completa.
 4. Quando a planta completa, colha para receber ATP, liberar o canteiro e adicionar a espécie à coleção.
 

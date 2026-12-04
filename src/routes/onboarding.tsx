@@ -193,6 +193,7 @@ function Onboarding() {
     setProfile({
       ...profile,
       careFor: draft.careFor,
+      kind: forOther ? "child" : "self",
       caregiverName: forOther ? draft.caregiverName : draft.name,
       name: draft.name,
       article: forOther ? draft.article : undefined,

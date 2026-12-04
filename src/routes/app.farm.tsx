@@ -9,7 +9,13 @@ import { useFarmCollection } from "@/hooks/useFarmCollection";
 import { useFarmShop } from "@/hooks/useFarmShop";
 import { useProfile } from "@/hooks/useProfile";
 import { useRewards } from "@/hooks/useRewards";
-import { expandFarm, harvestPlot, plantSeedOnPlot, removeDeadPlant } from "@/services/farm";
+import {
+  expandFarm,
+  getDaysWithRecords,
+  harvestPlot,
+  plantSeedOnPlot,
+  removeDeadPlant,
+} from "@/services/farm";
 import { farmShopItems, getFarmShopItem, type FarmInventoryItem } from "@/services/farmShop";
 import {
   DECORATION_ICONS,
@@ -19,6 +25,7 @@ import {
   getFarmPlantIcon,
   getPlantHealth,
   getNextPlotPrice,
+  nextUsageUnlock,
   SEED_COMPLETED_ICONS,
   type Farm,
   type FarmPlot,
@@ -47,6 +54,9 @@ function FarmPage() {
   const [collectionOpen, setCollectionOpen] = useState(false);
   const seedInventory = inventory.filter((item) => item.type === "seed");
   const nextPlotPrice = getNextPlotPrice(farm.plots.length);
+  // Canteiros 4 e 5 abrem com dias de registro; o 6º e o 7º são comprados com ATP.
+  const usageUnlock = nextUsageUnlock(farm.plots.length);
+  const daysWithRecords = usageUnlock ? getDaysWithRecords() : 0;
   const ownedDecorations = farmDecorations.filter((item) =>
     inventory.some((inventoryItem) => inventoryItem.itemId === item.id),
   );
@@ -341,7 +351,12 @@ function FarmPage() {
                 />
               ))}
 
-              {nextPlotPrice !== null ? (
+              {usageUnlock ? (
+                <p className="rounded-2xl border border-dashed border-muted-foreground bg-card px-3 py-3 text-center text-xs font-bold text-muted-foreground">
+                  O canteiro {usageUnlock.plot} abre com {usageUnlock.days} dias com registro ·
+                  faltam {Math.max(0, usageUnlock.days - daysWithRecords)}
+                </p>
+              ) : nextPlotPrice !== null ? (
                 <button
                   type="button"
                   onClick={expandFarmPlots}

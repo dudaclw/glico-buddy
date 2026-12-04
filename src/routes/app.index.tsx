@@ -37,7 +37,12 @@ import {
   recordedByLine,
   reminderMessage,
 } from "@/services/careMessages";
-import { getCareProfilesState, setActiveCareProfile, type Article } from "@/services/profile";
+import {
+  getCareProfilesState,
+  isCaregiverView,
+  setActiveCareProfile,
+  type Article,
+} from "@/services/profile";
 import { getFarmPlantIcon, getPlantHealth, type Farm, type FarmPlant } from "@/types/farm";
 import { getPeriodLabel, periods, type Measurement, type PeriodId } from "@/types/measurement";
 import { formatDateKey, getTodayKey } from "@/utils/measurementCalculations";
@@ -67,7 +72,7 @@ const TREND_ICONS: Record<Trend, LucideIcon> = {
   subindo: ArrowUpRight,
   caindo: ArrowDownRight,
 };
-type Subject = { name: string; article?: Article };
+type Subject = { name: string; article?: Article; generic?: boolean };
 
 const TREND_LABELS: Record<Trend, string> = {
   estável: "Estável",
@@ -135,9 +140,12 @@ function Dashboard() {
   if (!greeting) return <div className="min-h-[60vh]" />;
 
   // Perfil cuidador: o app fala com o responsável sobre a criança, pelo nome dela.
-  const caring = profile.careFor === "other" && profile.name.trim() !== "";
+  const caring = isCaregiverView(profile);
+  // Sem nome ainda, fala "a criança" em vez de cair no texto do adulto.
   const subject: Subject | undefined = caring
-    ? { name: profile.name, article: profile.article }
+    ? profile.name.trim()
+      ? { name: profile.name, article: profile.article }
+      : { name: "criança", article: "a", generic: true }
     : undefined;
   const firstName = capitalizeFirst(caring ? profile.caregiverName : profile.name);
   const pendingReward = streak.pending.reduce((total, item) => total + item.reward, 0);

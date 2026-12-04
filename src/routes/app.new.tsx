@@ -6,17 +6,11 @@ import { FarmFeedbackModal } from "@/components/farm";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
 import { ofSubject, savedMessage } from "@/services/careMessages";
+import { isCaregiverView } from "@/services/profile";
 import { progressFarmPlantsAfterGlucoseRecord } from "@/services/farm";
 import type { FarmAdvanceResult } from "@/types/farm";
 import { MAX_REWARDED_RECORDS_PER_DAY } from "@/services/rewards";
-import {
-  GLUCOSE_MAX,
-  GLUCOSE_MIN,
-  isValidGlucose,
-  TARGET_MAX,
-  TARGET_MIN,
-  type PeriodId,
-} from "@/types/measurement";
+import { GLUCOSE_MAX, GLUCOSE_MIN, isValidGlucose, type PeriodId } from "@/types/measurement";
 import { formatDateKey } from "@/utils/measurementCalculations";
 
 export const Route = createFileRoute("/app/new")({
@@ -35,7 +29,6 @@ function NewMeasurement() {
   const [notes, setNotes] = useState("");
   const [saved, setSaved] = useState(false);
   const [savedReward, setSavedReward] = useState(0);
-  const [savedCounted, setSavedCounted] = useState(false);
   const [farmFeedback, setFarmFeedback] = useState<FarmAdvanceResult | null>(null);
   const [attemptedSave, setAttemptedSave] = useState(false);
   const { measurements, createMeasurement } = useMeasurements();
@@ -44,7 +37,7 @@ function NewMeasurement() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   // Perfil cuidador: o app fala da criança pelo nome (Regras de produto).
-  const caring = mounted && profile.careFor === "other" && profile.name.trim() !== "";
+  const caring = mounted && isCaregiverView(profile) && profile.name.trim() !== "";
 
   const glucoseValue = useMemo(() => Number(glucose), [glucose]);
   const validationErrors = useMemo(() => {
@@ -61,13 +54,11 @@ function NewMeasurement() {
   }, [date, glucose, glucoseValue, insulinUnits, period]);
   const canSave = validationErrors.length === 0;
 
-  // Prévia do ATP, espelhando claimGlucoseRecordReward: só na meta fixa, um por período
-  // e até o limite diário. É só uma estimativa para o botão; quem paga é o serviço.
+  // Prévia do ATP, espelhando claimGlucoseRecordReward: um por período, até o limite
+  // diário, qualquer que seja o valor. É só uma estimativa; quem paga é o serviço.
   const sameDay = measurements.filter((item) => item.date === date);
   const atpPreview =
     canSave &&
-    glucoseValue >= TARGET_MIN &&
-    glucoseValue <= TARGET_MAX &&
     !sameDay.some((item) => item.period === period) &&
     sameDay.length < MAX_REWARDED_RECORDS_PER_DAY
       ? 10 + (insulinUnits > 0 ? 5 : 0) + (sameDay.length === 2 ? 15 : 0)
@@ -90,7 +81,6 @@ function NewMeasurement() {
     const farmResult = result.counted ? progressFarmPlantsAfterGlucoseRecord() : null;
     setFarmFeedback(farmResult && farmResult.progressedPlants.length > 0 ? farmResult : null);
     setSavedReward(result.rewardAmount);
-    setSavedCounted(result.counted);
     setSaved(true);
     setAttemptedSave(false);
     setGlucose("");
@@ -123,9 +113,7 @@ function NewMeasurement() {
             <p className="text-xs font-bold">
               {savedReward > 0
                 ? `Você ganhou +${savedReward} ATP.`
-                : savedCounted
-                  ? "Fora do alvo não rende ATP, mas o registro conta para a fazenda."
-                  : "Este período já foi registrado hoje (ou o limite diário foi atingido)."}
+                : "Este período já foi registrado hoje (ou o limite diário foi atingido)."}
             </p>
           </div>
         </div>

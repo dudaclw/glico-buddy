@@ -17,6 +17,7 @@ import {
 import { NiveloMark } from "@/components/NiveloMark";
 import { useProfile } from "@/hooks/useProfile";
 import { recordedByLine } from "@/services/careMessages";
+import { isCaregiverView } from "@/services/profile";
 import { cn } from "@/lib/utils";
 import { getPeriodLabel, periods, type Measurement, type PeriodId } from "@/types/measurement";
 
@@ -232,7 +233,7 @@ export function MeasurementCard({
 }) {
   const { profile } = useProfile();
   // No perfil cuidador, mostra quem registrou (Bloco A).
-  const recorded = profile.careFor === "other" ? recordedByLine(measurement.recordedBy) : "";
+  const recorded = isCaregiverView(profile) ? recordedByLine(measurement.recordedBy) : "";
   return (
     <CozyCard className="p-3">
       <div className="flex items-center gap-3">

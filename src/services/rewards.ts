@@ -1,4 +1,4 @@
-import { TARGET_MAX, TARGET_MIN, type Measurement } from "@/types/measurement";
+import type { Measurement } from "@/types/measurement";
 
 export const REWARDS_STORAGE_KEY = "glicotrack_user_rewards";
 export const REWARDS_CHANGED_EVENT = "glicotrack_rewards_changed";
@@ -119,13 +119,12 @@ function getRewardedSlots(): string[] {
   }
 }
 
+// Regra de produto (Bloco C): ATP vem só do hábito de registrar, nunca do valor da
+// glicemia nem da ficha de saúde. Uma leitura alta ou baixa rende o mesmo que uma na meta,
+// para ninguém ter motivo para esconder ou trocar um número.
 // Cada período do dia rende ATP uma única vez, até o limite diário. O registro
 // fica guardado à parte, então apagar e registrar de novo não paga outra vez.
 // Registros que já existiam contam como pagos (cobre quem tinha dados antes).
-// Só leituras dentro do alvo rendem ATP, mas a fora do alvo ainda ocupa o
-// período: apagar e trocar por um valor "bom" não paga.
-// O alvo do ATP é fixo (70–180) de propósito: se usasse a meta do perfil, bastaria
-// alargar a meta para ganhar ATP em qualquer leitura.
 export function claimGlucoseRecordReward(record: Measurement, existingRecords: Measurement[]) {
   const rewardedSlots = getRewardedSlots();
   const claimed = new Set([...rewardedSlots, ...existingRecords.map(getRecordSlot)]);
@@ -141,10 +140,6 @@ export function claimGlucoseRecordReward(record: Measurement, existingRecords: M
       REWARDED_SLOTS_STORAGE_KEY,
       JSON.stringify([...rewardedSlots, slot]),
     );
-  }
-
-  if (record.glucoseValue < TARGET_MIN || record.glucoseValue > TARGET_MAX) {
-    return { rewardAmount: 0, counted: true };
   }
 
   let reward = 10;

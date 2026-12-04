@@ -6,7 +6,7 @@ import { PixelMascot } from "@/components/cozy";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { hasPulledFor } from "@/services/cloudSync";
-import { isUnderChildAge, PARENTAL_CONSENT_VERSION } from "@/services/profile";
+import { isCaregiverView, isUnderChildAge, PARENTAL_CONSENT_VERSION } from "@/services/profile";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -28,7 +28,7 @@ function AppLayout() {
   const profileReady = !authEnabled || (user ? hasPulledFor(user.id) : false);
   // Criança de até 12 anos sem o consentimento parental desta versão (LGPD art. 14).
   const needsParentalConsent =
-    profile.careFor === "other" &&
+    isCaregiverView(profile) &&
     isUnderChildAge(profile.birthDate) &&
     profile.parentalConsentVersion !== PARENTAL_CONSENT_VERSION;
   const mustOnboard =

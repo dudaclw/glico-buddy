@@ -5,7 +5,12 @@
 
 export type Article = "a" | "o";
 
-type Subject = { name: string; article?: Article };
+/** `generic`: o nome é uma palavra comum ("criança"), não um nome próprio. */
+type Subject = { name: string; article?: Article; generic?: boolean };
+
+function displayName({ name, generic }: Subject) {
+  return generic ? name.trim() : firstName(name);
+}
 
 function firstName(name: string) {
   const first = name.trim().split(/\s+/)[0] ?? "";
@@ -13,14 +18,16 @@ function firstName(name: string) {
 }
 
 /** "a Lia", "o Theo" ou só "Lia" quando o artigo não foi informado. */
-export function withArticle({ name, article }: Subject) {
-  const first = firstName(name);
+export function withArticle(subject: Subject) {
+  const { article } = subject;
+  const first = displayName(subject);
   return article ? `${article} ${first}` : first;
 }
 
 /** "da Lia", "do Theo" ou "de Lia". */
-export function ofSubject({ name, article }: Subject) {
-  const first = firstName(name);
+export function ofSubject(subject: Subject) {
+  const { article } = subject;
+  const first = displayName(subject);
   if (article === "a") return `da ${first}`;
   if (article === "o") return `do ${first}`;
   return `de ${first}`;

@@ -26,9 +26,9 @@ import {
 } from "@/services/healthRecord";
 import {
   areValidTargets,
-  CARE_FOR_LABELS,
   DEFAULT_FARM_NAME,
   DIABETES_TYPES,
+  isCaregiverView,
   TARGET_LIMIT_MAX,
   TARGET_LIMIT_MIN,
   type DiabetesType,
@@ -179,16 +179,9 @@ function Profile() {
           </p>
         </section>
 
-        <GroupLabel>
-          {profile.careFor === "other" ? "Sobre quem você cuida" : "Sobre você"}
-        </GroupLabel>
+        <GroupLabel>{isCaregiverView(profile) ? "Sobre quem você cuida" : "Sobre você"}</GroupLabel>
         <Group>
-          <Row
-            label="O app é"
-            value={profile.careFor ? CARE_FOR_LABELS[profile.careFor] : "Não informado"}
-            onClick={() => setEditing(true)}
-          />
-          {profile.careFor === "other" && (
+          {isCaregiverView(profile) && (
             <Row
               label="Seu nome"
               value={profile.caregiverName.trim() || "Não informado"}
@@ -492,18 +485,12 @@ function EditProfileDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl">
         <DialogHeader>
           <DialogTitle>
-            {profile.careFor === "other" ? "Sobre quem você cuida" : "Sobre você"}
+            {isCaregiverView(profile) ? "Sobre quem você cuida" : "Sobre você"}
           </DialogTitle>
           <DialogDescription>As mudanças são salvas na hora.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Choice
-            label="Para quem é o NIVELO"
-            options={CARE_FOR_LABELS}
-            value={profile.careFor}
-            onChange={(careFor) => setProfile({ ...profile, careFor })}
-          />
-          {profile.careFor === "other" && (
+          {isCaregiverView(profile) && (
             <Field label="Seu nome (aparece em quem registrou)">
               <input
                 value={profile.caregiverName}
@@ -513,7 +500,7 @@ function EditProfileDialog({
               />
             </Field>
           )}
-          <Field label={profile.careFor === "other" ? "Nome de quem você cuida" : "Nome"}>
+          <Field label={isCaregiverView(profile) ? "Nome de quem você cuida" : "Nome"}>
             <input
               value={profile.name}
               onChange={(event) => setProfile({ ...profile, name: event.target.value })}
