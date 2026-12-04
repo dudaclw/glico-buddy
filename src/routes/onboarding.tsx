@@ -13,21 +13,24 @@ import {
   Share2,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PixelMascot } from "@/components/cozy";
 import { Field } from "@/components/formBits";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { suggestPeriod } from "@/services/activation";
 import { ofSubject, pronounOf, withArticle } from "@/services/careMessages";
+import { progressFarmPlantsAfterGlucoseRecord } from "@/services/farm";
 import { localDateKey } from "@/services/healthRecord";
+import { createMeasurement } from "@/services/measurements";
+import { markJustOnboarded } from "@/services/milestones";
 import {
   addCareProfile,
   areValidTargets,
   CARE_FOR_LABELS,
   DEFAULT_PROFILE,
-  DIABETES_TYPES,
   isUnderChildAge,
   PARENTAL_CONSENT_VERSION,
   TARGET_LIMIT_MAX,
@@ -36,6 +39,14 @@ import {
   type CareFor,
   type DiabetesType,
 } from "@/services/profile";
+import {
+  GLUCOSE_MAX,
+  GLUCOSE_MIN,
+  isValidGlucose,
+  periods,
+  type PeriodId,
+} from "@/types/measurement";
+import { formatDateKey } from "@/utils/measurementCalculations";
 
 type Search = { novo?: 1 };
 
@@ -46,7 +57,9 @@ export const Route = createFileRoute("/onboarding")({
   component: Onboarding,
 });
 
-type Step = "welcome" | "who" | "child" | "parental" | "data";
+// Ordem (plano, "Onboarding e ativação"): quem → o mínimo → consentimento → primeiro registro.
+// A conta não é pedida aqui: o primeiro valor vem antes do cadastro.
+type Step = "welcome" | "who" | "child" | "parental" | "data" | "first";
 
 const ARTICLE_OPTIONS: Array<{ id: Article | "none"; label: string }> = [
   { id: "a", label: "Ela" },
@@ -64,7 +77,7 @@ type Draft = {
 };
 
 function Onboarding() {
-  const { user, loading, signOut } = useAuth();
+  const { loading } = useAuth();
   const navigate = useNavigate();
   const { novo } = Route.useSearch();
   const adding = novo === 1;
@@ -85,10 +98,14 @@ function Onboarding() {
   const [targetMax, setTargetMax] = useState(String(DEFAULT_PROFILE.targetMax));
   const targetsValid = areValidTargets(Number(targetMin), Number(targetMax));
 
-  const mustLogin = authEnabled && !loading && !user;
-  useEffect(() => {
-    if (mustLogin) void navigate({ to: "/login", replace: true });
-  }, [mustLogin, navigate]);
+  // Primeiro registro, dentro da entrada.
+  const [glucose, setGlucose] = useState("");
+  const [period, setPeriod] = useState<PeriodId>(() => suggestPeriod(new Date().getHours()));
+  const glucoseOk = isValidGlucose(Number(glucose));
+  // Chegada à home: mensagem e depois o oceano sobe ("subir à superfície").
+  const [arrival, setArrival] = useState<null | { phase: "msg" | "rise"; saved: boolean }>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   // O perfil só chega do aparelho depois da hidratação (no SSR está vazio): o rascunho e o
   // passo inicial são ajustados aqui. Ao adicionar um irmão, o rascunho começa vazio.
@@ -127,7 +144,7 @@ function Onboarding() {
     if (returning) setStep(needsParental ? "parental" : "data");
   }, [returning, needsParental]);
 
-  if (authEnabled && (loading || !user)) {
+  if (authEnabled && loading) {
     return (
       <div className="grid min-h-screen place-items-center bg-ocean">
         <PixelMascot className="text-white" />
@@ -145,6 +162,7 @@ function Onboarding() {
           ...(forOther ? (["child"] as const) : []),
           ...(needsParental ? (["parental"] as const) : []),
           "data",
+          "first",
         ];
   const index = Math.max(0, flow.indexOf(step));
   const next = () => {
@@ -171,7 +189,7 @@ function Onboarding() {
         }
       : {};
 
-  function finish() {
+  function finish(reading?: { glucoseValue: number; period: PeriodId }) {
     const now = new Date().toISOString();
     if (adding) {
       addCareProfile({
@@ -207,7 +225,38 @@ function Onboarding() {
       consentAt: now,
       onboardedAt: profile.onboardedAt ?? now,
     });
-    void navigate({ to: "/app", replace: true });
+    if (returning) {
+      void navigate({ to: "/app", replace: true });
+      return;
+    }
+    // Depois do perfil salvo: a medição usa o perfil aberto e o nome de quem registrou.
+    if (reading) {
+      const at = new Date();
+      const result = createMeasurement({
+        date: formatDateKey(at),
+        time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`,
+        period: reading.period,
+        glucoseValue: reading.glucoseValue,
+        insulinUnits: 0,
+      });
+      if (result.counted) progressFarmPlantsAfterGlucoseRecord();
+    }
+    surface(Boolean(reading));
+  }
+
+  function surface(saved: boolean) {
+    markJustOnboarded();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setArrival({ phase: "msg", saved });
+    const go = () => void navigate({ to: "/app", replace: true });
+    if (reduced) {
+      timers.current.push(window.setTimeout(go, 1200));
+      return;
+    }
+    timers.current.push(
+      window.setTimeout(() => setArrival({ phase: "rise", saved }), 1300),
+      window.setTimeout(go, 2100),
+    );
   }
 
   const canBack = index > 0 || adding;
@@ -283,28 +332,6 @@ function Onboarding() {
     </section>
   );
 
-  const typeChoice = (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-bold">
-        {forOther ? `Tipo de diabetes ${ofSubject(subject)}` : "Tipo de diabetes"}
-      </legend>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup">
-        {DIABETES_TYPES.map((type) => (
-          <button
-            key={type}
-            type="button"
-            role="radio"
-            aria-checked={draft.diabetesType === type}
-            onClick={() => setDraft({ ...draft, diabetesType: type })}
-            className={chip(draft.diabetesType === type)}
-          >
-            {type}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-
   const birthField = (label: string) => (
     <label className="flex flex-col gap-2">
       <span className="text-sm font-bold">{label}</span>
@@ -342,7 +369,12 @@ function Onboarding() {
   );
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-ocean bg-ocean-tide text-foreground">
+    <div
+      // Sem cn(): o tailwind-merge trataria bg-ocean e bg-ocean-tide como conflito e tiraria um.
+      className={`relative flex min-h-[100dvh] flex-col overflow-hidden bg-ocean bg-ocean-tide text-foreground transition-transform duration-[800ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+        arrival?.phase === "rise" ? "-translate-y-full" : ""
+      }`}
+    >
       <OceanAmbience />
 
       <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
@@ -429,7 +461,7 @@ function Onboarding() {
               {authEnabled ? (
                 <button
                   type="button"
-                  onClick={() => void signOut()}
+                  onClick={() => void navigate({ to: "/login", search: { entrar: 1 } })}
                   className="animate-enter flex min-h-11 items-center justify-center text-[15px] font-bold text-white"
                   style={{ animationDelay: "0.5s" }}
                 >
@@ -499,8 +531,6 @@ function Onboarding() {
                         className={input}
                       />
                     </label>
-                    {birthField("Sua data de nascimento")}
-                    {typeChoice}
                     {targetCard}
                   </>
                 ) : null}
@@ -573,7 +603,6 @@ function Onboarding() {
                   )}
                 </fieldset>
                 {birthField("Data de nascimento")}
-                {typeChoice}
                 {targetCard}
                 {continueButton(
                   !draft.name.trim() || !draft.birthDate || (customTarget && !targetsValid),
@@ -708,7 +737,7 @@ function Onboarding() {
                     title="Armazenamento e segurança"
                   >
                     {authEnabled
-                      ? "Os dados ficam vinculados à sua conta e protegidos por autenticação. Não comercializamos suas informações."
+                      ? "Os dados ficam neste aparelho e, quando você criar uma conta, também na nuvem, protegidos por autenticação. Não comercializamos suas informações."
                       : "Os dados ficam guardados neste aparelho. Não comercializamos suas informações."}
                   </ConsentItem>
                   <ConsentItem
@@ -755,7 +784,7 @@ function Onboarding() {
                 <button
                   type="button"
                   disabled={!consent}
-                  onClick={finish}
+                  onClick={next}
                   className={cn(
                     "h-14 rounded-[18px] text-[17px] font-bold transition",
                     consent
@@ -769,7 +798,119 @@ function Onboarding() {
             </Sheet>
           </div>
         )}
+
+        {step === "first" && (
+          <div key="first" className="flex flex-1 flex-col">
+            {header(
+              <>
+                Primeiro
+                <br />
+                registro
+              </>,
+              forOther
+                ? `A glicemia ${ofSubject(subject)} de agora ou a última medida.`
+                : "A medição de agora ou a última que você fez.",
+            )}
+            <Sheet>
+              <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
+                <label className="animate-enter flex flex-col gap-2">
+                  <span className="text-sm font-bold">Glicemia</span>
+                  <span className="flex items-end gap-2">
+                    <input
+                      inputMode="numeric"
+                      autoComplete="off"
+                      aria-describedby="first-unit"
+                      value={glucose}
+                      onChange={(event) =>
+                        setGlucose(event.target.value.replace(/\D/g, "").slice(0, 3))
+                      }
+                      placeholder="000"
+                      className={cn(
+                        input,
+                        "tabular h-[72px] w-40 text-center text-[40px] font-extrabold",
+                      )}
+                    />
+                    <span
+                      id="first-unit"
+                      className="pb-3 text-[17px] font-bold text-muted-foreground"
+                    >
+                      mg/dL
+                    </span>
+                  </span>
+                  {glucose !== "" && !glucoseOk && (
+                    <span className="text-[13px] font-bold text-destructive">
+                      Use um valor entre {GLUCOSE_MIN} e {GLUCOSE_MAX} mg/dL.
+                    </span>
+                  )}
+                </label>
+                <fieldset className="animate-enter flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-bold">Período</legend>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                    {periods.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={period === item.id}
+                        onClick={() => setPeriod(item.id)}
+                        className={cn(
+                          chip(period === item.id),
+                          "min-h-[48px] text-[13px] leading-tight",
+                        )}
+                      >
+                        {item.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="mt-auto flex flex-col gap-2">
+                  <button
+                    type="button"
+                    disabled={!glucoseOk}
+                    onClick={() => finish({ glucoseValue: Number(glucose), period })}
+                    className="bg-cta h-[58px] rounded-[18px] text-[17px] font-bold text-white transition active:scale-[0.97] disabled:opacity-50"
+                  >
+                    Salvar registro
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => finish()}
+                    className="min-h-11 rounded-xl text-[15px] font-bold text-muted-foreground"
+                  >
+                    Registrar depois
+                  </button>
+                </div>
+              </div>
+            </Sheet>
+          </div>
+        )}
       </div>
+
+      {arrival && (
+        <div
+          aria-live="polite"
+          className="fixed inset-0 z-20 grid place-items-center bg-ocean bg-ocean-tide px-8 text-center"
+        >
+          <div className="animate-enter flex flex-col items-center gap-3.5">
+            <Tuna
+              className={cn(
+                "h-14 w-28 transition-transform duration-700",
+                arrival.phase === "rise" && "-translate-y-10 translate-x-10 -rotate-12",
+              )}
+            />
+            <p className="font-brand text-[30px] font-extrabold leading-[1.05] text-white">
+              {forOther
+                ? `Tudo pronto para cuidar ${ofSubject(subject)}`
+                : draft.name.trim()
+                  ? `Tudo pronto, ${draft.name.trim().split(" ")[0]}`
+                  : "Tudo pronto"}
+            </p>
+            <p className="text-[15px] text-white/80">
+              {arrival.saved ? "Primeiro registro salvo." : "Quando quiser, é só registrar."}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

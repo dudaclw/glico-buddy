@@ -42,23 +42,29 @@ assert.equal(isHealthRecordComplete({ seenBlocks: HEALTH_BLOCKS.slice(0, 4) }), 
 // Convite
 const empty = { seenBlocks: [] };
 const fresh = { dismissals: 0 };
-assert.equal(shouldShowHealthPrompt({ record: empty, prompt: fresh, today: "2026-12-02" }), "none");
+assert.equal(shouldShowHealthPrompt({ activated: true, record: empty, prompt: fresh, today: "2026-12-02" }), "none");
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: new Date(2026, 11, 2, 8).toISOString(), record: empty, prompt: fresh, today: "2026-12-02" }),
+  shouldShowHealthPrompt({ activated: true, onboardedAt: new Date(2026, 11, 2, 8).toISOString(), record: empty, prompt: fresh, today: "2026-12-02" }),
   "none",
 );
 const lateNight = new Date(2026, 11, 1, 23, 50).toISOString();
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-01" }), "none");
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-02" }), "fullscreen");
+assert.equal(shouldShowHealthPrompt({ activated: true, onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-01" }), "none");
+assert.equal(shouldShowHealthPrompt({ activated: true, onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-02" }), "fullscreen");
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: lateNight, record: { seenBlocks: [...HEALTH_BLOCKS] }, prompt: fresh, today: "2026-12-02" }),
+  shouldShowHealthPrompt({ activated: true, onboardedAt: lateNight, record: { seenBlocks: [...HEALTH_BLOCKS] }, prompt: fresh, today: "2026-12-02" }),
   "none",
 );
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: { dismissals: 0, lastShown: "2026-12-02" }, today: "2026-12-02" }),
+  shouldShowHealthPrompt({ activated: true, onboardedAt: lateNight, record: empty, prompt: { dismissals: 0, lastShown: "2026-12-02" }, today: "2026-12-02" }),
   "card",
 );
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: { dismissals: 3 }, today: "2026-12-05" }), "card");
+assert.equal(shouldShowHealthPrompt({ activated: true, onboardedAt: lateNight, record: empty, prompt: { dismissals: 3 }, today: "2026-12-05" }), "card");
+
+// A ficha só é convidada depois da ativação (3 dias com registro), não no 2º dia.
+assert.equal(
+  shouldShowHealthPrompt({ activated: false, onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-05" }),
+  "none",
+);
 
 assert.equal(localDateKey(new Date(2026, 11, 1, 23, 50)), "2026-12-01");
 

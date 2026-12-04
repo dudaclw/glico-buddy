@@ -515,6 +515,23 @@ textarea::placeholder {
   }
 }
 
+/* Chegada à home depois do onboarding: cada cartão sobe com um pequeno atraso. */
+.arrive > * {
+  animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.arrive > *:nth-child(2) {
+  animation-delay: 80ms;
+}
+.arrive > *:nth-child(3) {
+  animation-delay: 160ms;
+}
+.arrive > *:nth-child(4) {
+  animation-delay: 240ms;
+}
+.arrive > *:nth-child(n + 5) {
+  animation-delay: 320ms;
+}
+
 .animate-sheet {
   animation: sheet 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

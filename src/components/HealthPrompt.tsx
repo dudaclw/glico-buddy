@@ -4,13 +4,17 @@ import { useEffect, useState } from "react";
 import { CozyCard, PixelMascot } from "@/components/cozy";
 import { GhostButton, PrimaryButton } from "@/components/formBits";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useMeasurements } from "@/hooks/useMeasurements";
 import { useProfile } from "@/hooks/useProfile";
+import { isActivated } from "@/services/activation";
 import { localDateKey, shouldShowHealthPrompt } from "@/services/healthRecord";
 
-// Convite para a ficha de saúde a partir do 2º dia de uso.
+// Convite para a ficha de saúde depois da ativação (registros em 3 dias diferentes).
 export function HealthPrompt() {
   const { profile, setProfile } = useProfile();
   const navigate = useNavigate();
+  const { measurements } = useMeasurements();
+  const activated = isActivated(measurements.map((item) => item.date));
   // Data local só no cliente, para não divergir do HTML do servidor.
   const [today, setToday] = useState<string | null>(null);
   const [mode, setMode] = useState<"fullscreen" | "card" | "none">("none");
@@ -24,13 +28,14 @@ export function HealthPrompt() {
       current === "fullscreen"
         ? current
         : shouldShowHealthPrompt({
+            activated,
             onboardedAt: profile.onboardedAt,
             record: profile.healthRecord,
             prompt: profile.healthPrompt,
             today,
           }),
     );
-  }, [today, profile.onboardedAt, profile.healthRecord, profile.healthPrompt]);
+  }, [today, activated, profile.onboardedAt, profile.healthRecord, profile.healthPrompt]);
 
   useEffect(() => {
     if (mode === "fullscreen" && today && profile.healthPrompt.lastShown !== today) {

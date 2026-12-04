@@ -173,12 +173,15 @@ export function localDateKey(date: Date) {
 }
 
 export function shouldShowHealthPrompt(args: {
+  /** A ficha espera a ativação (registros em 3 dias): primeiro o hábito, depois o formulário. */
+  activated: boolean;
   onboardedAt?: string;
   record: HealthRecord;
   prompt: HealthPrompt;
   today: string;
 }): "fullscreen" | "card" | "none" {
-  const { onboardedAt, record, prompt, today } = args;
+  const { activated, onboardedAt, record, prompt, today } = args;
+  if (!activated) return "none";
   if (!onboardedAt || Number.isNaN(Date.parse(onboardedAt))) return "none";
   if (isHealthRecordComplete(record)) return "none";
   // Só a partir do dia seguinte ao da entrada, pela data local.

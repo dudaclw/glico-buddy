@@ -22,10 +22,10 @@ function AppLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const mustLogin = authEnabled && !loading && !user;
-  // Só decide depois de baixar o perfil da conta; num aparelho novo o perfil local
-  // ainda está vazio e mandaria quem já fez a entrada para ela de novo.
-  const profileReady = !authEnabled || (user ? hasPulledFor(user.id) : false);
+  // Sem conta o app funciona no aparelho (primeiro valor antes do cadastro); a conta é pedida
+  // depois, para guardar na nuvem. Com conta, só decide depois de baixar o perfil dela: num
+  // aparelho novo o perfil local ainda está vazio e mandaria quem já fez a entrada para ela de novo.
+  const profileReady = !authEnabled || (!loading && (!user || hasPulledFor(user.id)));
   // Criança de até 12 anos sem o consentimento parental desta versão (LGPD art. 14).
   const needsParentalConsent =
     isCaregiverView(profile) &&
@@ -37,12 +37,11 @@ function AppLayout() {
   // Redireciona uma vez só. <Navigate> dispara de novo a cada render e entra em laço,
   // porque useLocation re-renderiza este layout durante a navegação.
   useEffect(() => {
-    if (mustLogin) void navigate({ to: "/login", replace: true });
-    else if (mustOnboard) void navigate({ to: "/onboarding", replace: true });
-  }, [mustLogin, mustOnboard, navigate]);
+    if (mustOnboard) void navigate({ to: "/onboarding", replace: true });
+  }, [mustOnboard, navigate]);
 
   // A sessão fica no aparelho, então a checagem é no cliente (no SSR, loading é true).
-  if (authEnabled && (loading || !user)) {
+  if (authEnabled && loading) {
     return (
       <div className="grid min-h-screen place-content-center justify-items-center gap-3 bg-farm">
         <PixelMascot className="h-14 animate-bounce-soft" />

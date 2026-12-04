@@ -44,3 +44,31 @@ export function idsToDelete(synced: Iterable<string>, local: Iterable<string>) {
   const localIds = new Set(local);
   return [...new Set(synced)].filter((id) => !localIds.has(id));
 }
+
+type Reading = { id: string; date: string; time?: string; period: string; glucoseValue: number };
+
+/** Mesma medição registrada duas vezes (mesmo dia, hora, período e valor). */
+export function sameReading(a: Reading, b: Reading) {
+  return (
+    a.date === b.date &&
+    (a.time || "") === (b.time || "") &&
+    a.period === b.period &&
+    a.glucoseValue === b.glucoseValue
+  );
+}
+
+/**
+ * Entrar numa conta que já tem dados: os registros feitos no aparelho antes do login que ainda
+ * não estão na nuvem. Junta, nunca apaga: o resultado é nuvem + estes, e nada da nuvem sai.
+ * Duplicatas (mesmo id ou mesma leitura) viram uma só.
+ */
+export function localExtras<T extends Reading>(remote: T[], local: T[]): T[] {
+  const extras: T[] = [];
+  for (const item of local) {
+    const known = [...remote, ...extras].some(
+      (other) => other.id === item.id || sameReading(other, item),
+    );
+    if (!known) extras.push(item);
+  }
+  return extras;
+}

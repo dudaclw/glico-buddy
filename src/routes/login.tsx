@@ -1,11 +1,15 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { CozyCard } from "@/components/cozy";
 import { NiveloLogo } from "@/components/NiveloMark";
+import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { authEnabled, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
+  // Quem já usa o app sem conta chega aqui para criar uma; "?entrar=1" abre no "entrar".
+  validateSearch: (search: Record<string, unknown>): Search =>
+    search.entrar === 1 || search.entrar === "1" ? { entrar: 1 } : {},
   beforeLoad: () => {
     if (!authEnabled) throw redirect({ to: "/app" });
   },
@@ -13,6 +17,7 @@ export const Route = createFileRoute("/login")({
 });
 
 type Mode = "signin" | "signup";
+type Search = { entrar?: 1 };
 
 function translateError(message: string) {
   if (/invalid login credentials/i.test(message)) return "E-mail ou senha incorretos.";
@@ -29,7 +34,15 @@ function translateError(message: string) {
 
 function Login() {
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<Mode>("signin");
+  const { entrar } = Route.useSearch();
+  const { profile } = useProfile();
+  // O perfil vem do aparelho: só existe no cliente (no SSR ainda não), então espera montar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // O consentimento já foi dado no onboarding, antes do primeiro registro: não pede de novo.
+  const consentGiven = mounted && Boolean(profile.consentAt);
+  const usingLocally = mounted && Boolean(profile.onboardedAt);
+  const [mode, setMode] = useState<Mode>(entrar ? "signin" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
@@ -47,7 +60,7 @@ function Login() {
     event.preventDefault();
     setError("");
     setInfo("");
-    if (mode === "signup" && !consent) {
+    if (mode === "signup" && !consentGiven && !consent) {
       setError("Para criar a conta, aceite o tratamento dos seus dados de saúde.");
       return;
     }
@@ -63,7 +76,7 @@ function Login() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/app`,
-            data: { health_data_consent_at: new Date().toISOString() },
+            data: { health_data_consent_at: profile.consentAt ?? new Date().toISOString() },
           },
         });
         if (signUpError) setError(translateError(signUpError.message));
@@ -84,7 +97,9 @@ function Login() {
               {mode === "signin" ? "Bem-vinda(o) de volta" : "Criar sua conta"}
             </h1>
             <p className="mt-1 text-sm font-bold text-muted-foreground">
-              A vida não para. Seu cuidado também não.
+              {mode === "signup" && usingLocally
+                ? "Seus registros deste celular vão junto para a conta."
+                : "A vida não para. Seu cuidado também não."}
             </p>
           </div>
         </header>
@@ -115,7 +130,7 @@ function Login() {
               />
             </label>
 
-            {mode === "signup" && (
+            {mode === "signup" && !consentGiven && (
               <label className="flex items-start gap-2 text-xs font-bold text-muted-foreground">
                 <input
                   type="checkbox"
@@ -155,6 +170,14 @@ function Login() {
         >
           {mode === "signin" ? "Ainda não tenho conta" : "Já tenho conta"}
         </button>
+        {usingLocally && (
+          <Link
+            to="/app"
+            className="flex min-h-11 items-center justify-center text-sm font-bold text-muted-foreground"
+          >
+            Continuar sem conta, só neste celular
+          </Link>
+        )}
       </main>
     </div>
   );

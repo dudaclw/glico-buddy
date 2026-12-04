@@ -452,6 +452,17 @@ function Footer() {
   const { user, signOut } = useAuth();
   return (
     <div className="mt-4 flex flex-col items-center gap-2 text-center">
+      {authEnabled && !user && (
+        <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-secondary px-4 py-3.5 text-secondary-foreground">
+          <p className="text-sm font-medium">Seus registros estão só neste celular.</p>
+          <Link
+            to="/login"
+            className="flex min-h-11 items-center rounded-xl bg-primary px-5 text-[15px] font-bold text-primary-foreground active:scale-95"
+          >
+            Criar conta ou entrar
+          </Link>
+        </div>
+      )}
       {authEnabled && user && (
         <>
           <button

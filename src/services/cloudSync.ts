@@ -15,6 +15,7 @@ import { hasHealthData } from "@/services/healthRecord";
 import {
   fetchAllPages,
   idsToDelete,
+  localExtras,
   parseSyncedIds,
   serializeSyncedIds,
 } from "@/services/syncMeasurements";
@@ -152,15 +153,6 @@ function fromRow(row: MeasurementRow): Measurement {
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? undefined,
   };
-}
-
-function sameReading(a: Measurement, b: Measurement) {
-  return (
-    a.date === b.date &&
-    (a.time || "") === (b.time || "") &&
-    a.period === b.period &&
-    a.glucoseValue === b.glucoseValue
-  );
 }
 
 // ---- envio ----
@@ -381,11 +373,7 @@ async function pull(userId: string, mergeLocal: boolean) {
   let measurements = remoteMeasurements;
   if (mergeLocal) {
     // Dados feitos antes do login neste aparelho: junta com a nuvem sem duplicar.
-    const extras = getMeasurements()
-      .filter(
-        (item) =>
-          !remoteMeasurements.some((remote) => remote.id === item.id || sameReading(remote, item)),
-      )
+    const extras = localExtras(remoteMeasurements, getMeasurements())
       .map((item) => (UUID_RE.test(item.id) ? item : { ...item, id: crypto.randomUUID() }))
       .map((item) =>
         remoteCare.length > 0 && !remoteIds.has(item.profileId ?? localCare.profiles[0]?.id ?? "")
