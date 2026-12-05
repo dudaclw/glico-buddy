@@ -113,6 +113,7 @@ function Onboarding() {
   const [glucose, setGlucose] = useState("");
   const [period, setPeriod] = useState<PeriodId>(() => suggestPeriod(new Date().getHours()));
   const glucoseOk = isValidGlucose(Number(glucose));
+  const [showPeriods, setShowPeriods] = useState(false);
   // Chegada à home: mensagem e depois o oceano sobe ("subir à superfície").
   const [arrival, setArrival] = useState<null | { phase: "msg" | "rise"; saved: boolean }>(null);
   const timers = useRef<number[]>([]);
@@ -787,88 +788,99 @@ function Onboarding() {
         )}
 
         {step === "first" && (
-          <div key="first" className="flex flex-1 flex-col">
-            {header(
-              <>
-                Primeiro
-                <br />
-                registro
-              </>,
-              forOther
-                ? `A glicemia ${ofSubject(subject)} de agora ou a última medida.`
-                : "A medição de agora ou a última que você fez.",
+          // Direto sobre o oceano: o número grande é o foco; o período vem sugerido pela hora.
+          <div key="first" className="flex flex-1 flex-col gap-3.5 pb-7 pt-2">
+            <h1 className="animate-enter font-brand text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white">
+              {forOther
+                ? `Vamos registrar a primeira glicemia ${ofSubject(subject)}?`
+                : "Vamos fazer o primeiro registro?"}
+            </h1>
+            <p className="animate-enter text-[15px] text-ocean-muted">
+              Pode ser a medição de agora ou a última que você fez.
+            </p>
+            <label className="glass animate-enter flex items-end justify-center gap-2 rounded-[20px] py-[18px]">
+              <span className="sr-only">Glicemia em mg/dL</span>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                value={glucose}
+                onChange={(event) => setGlucose(event.target.value.replace(/\D/g, "").slice(0, 3))}
+                placeholder="000"
+                className="tabular w-[150px] bg-transparent text-right text-[64px] font-extrabold leading-none text-white outline-none placeholder:text-ocean-muted/70!"
+              />
+              <span aria-hidden className="pb-2.5 text-lg font-bold text-ocean-muted">
+                mg/dL
+              </span>
+            </label>
+            {glucose !== "" && !glucoseOk && (
+              <p role="alert" className="text-[13px] font-bold text-white">
+                Use um valor entre {GLUCOSE_MIN} e {GLUCOSE_MAX} mg/dL.
+              </p>
             )}
-            <Sheet>
-              <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
-                <label className="animate-enter flex flex-col gap-2">
-                  <span className="text-sm font-bold">Glicemia</span>
-                  <span className="flex items-end gap-2">
-                    <input
-                      inputMode="numeric"
-                      autoComplete="off"
-                      aria-describedby="first-unit"
-                      value={glucose}
-                      onChange={(event) =>
-                        setGlucose(event.target.value.replace(/\D/g, "").slice(0, 3))
-                      }
-                      placeholder="000"
+            <div className="animate-enter flex flex-wrap gap-2">
+              <span className="flex min-h-11 items-center rounded-full bg-white px-3.5 text-sm font-extrabold text-ocean-ink">
+                <span className="sr-only">Período: </span>
+                {periods.find((item) => item.id === period)?.label}
+              </span>
+              <button
+                type="button"
+                aria-expanded={showPeriods}
+                aria-controls="first-periods"
+                onClick={() => setShowPeriods((open) => !open)}
+                className="min-h-11 rounded-full border border-white/35 px-3.5 text-sm font-semibold text-white"
+              >
+                Trocar período
+              </button>
+            </div>
+            {showPeriods && (
+              <div
+                id="first-periods"
+                role="radiogroup"
+                aria-label="Período"
+                className="animate-enter grid grid-cols-3 gap-2"
+              >
+                {periods.map((item) => {
+                  const on = period === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        setPeriod(item.id);
+                        setShowPeriods(false);
+                      }}
                       className={cn(
-                        input,
-                        "tabular h-[72px] w-40 text-center text-[40px] font-extrabold",
+                        "min-h-12 rounded-[14px] px-2 text-[13px] leading-tight transition active:scale-[0.97]",
+                        on
+                          ? "bg-white font-extrabold text-ocean-ink"
+                          : "glass font-semibold text-white",
                       )}
-                    />
-                    <span
-                      id="first-unit"
-                      className="pb-3 text-[17px] font-bold text-muted-foreground"
                     >
-                      mg/dL
-                    </span>
-                  </span>
-                  {glucose !== "" && !glucoseOk && (
-                    <span className="text-[13px] font-bold text-destructive">
-                      Use um valor entre {GLUCOSE_MIN} e {GLUCOSE_MAX} mg/dL.
-                    </span>
-                  )}
-                </label>
-                <fieldset className="animate-enter flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-bold">Período</legend>
-                  <div className="grid grid-cols-3 gap-2" role="radiogroup">
-                    {periods.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={period === item.id}
-                        onClick={() => setPeriod(item.id)}
-                        className={cn(
-                          chip(period === item.id),
-                          "min-h-[48px] text-[13px] leading-tight",
-                        )}
-                      >
-                        {item.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                <div className="mt-auto flex flex-col gap-2">
-                  <button
-                    type="button"
-                    disabled={!glucoseOk}
-                    onClick={() => finish({ glucoseValue: Number(glucose), period })}
-                    className="bg-cta h-[58px] rounded-[18px] text-[17px] font-bold text-white transition active:scale-[0.97] disabled:opacity-50"
-                  >
-                    Salvar registro
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => finish()}
-                    className="min-h-11 rounded-xl text-[15px] font-bold text-muted-foreground"
-                  >
-                    Registrar depois
-                  </button>
-                </div>
+                      {item.shortLabel}
+                    </button>
+                  );
+                })}
               </div>
-            </Sheet>
+            )}
+            <div className="mt-auto flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={!glucoseOk}
+                onClick={() => finish({ glucoseValue: Number(glucose), period })}
+                className="min-h-14 rounded-[18px] bg-white text-[17px] font-extrabold text-ocean-ink transition active:scale-[0.97] disabled:opacity-45"
+              >
+                Salvar registro
+              </button>
+              <button
+                type="button"
+                onClick={() => finish()}
+                className="min-h-11 rounded-xl text-[15px] font-bold text-ocean-muted"
+              >
+                Registrar depois
+              </button>
+            </div>
           </div>
         )}
       </div>
