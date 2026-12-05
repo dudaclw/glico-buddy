@@ -135,6 +135,7 @@ function Onboarding() {
   }, [adding, profile.activeProfileId]);
 
   const forOther = draft.careFor === "other";
+  const [birthInvalid, setBirthInvalid] = useState(false);
   const childUnder12 = forOther && isUnderChildAge(draft.birthDate);
   // Cuidador que já usava o app com o aceite antigo precisa dar o consentimento parental novo.
   const needsParental =
@@ -339,9 +340,21 @@ function Onboarding() {
         type="date"
         max={localDateKey(new Date())}
         value={draft.birthDate ?? ""}
-        onChange={(event) => setDraft({ ...draft, birthDate: event.target.value || undefined })}
+        onChange={(event) => {
+          // Data impossível (ex.: 31/06) chega vazia; avisa em vez de travar o botão em silêncio.
+          setBirthInvalid(event.target.validity.badInput);
+          setDraft({ ...draft, birthDate: event.target.value || undefined });
+        }}
+        // De vazio para data impossível o valor segue "" e o onChange não dispara.
+        onBlur={(event) => setBirthInvalid(event.target.validity.badInput)}
+        aria-invalid={birthInvalid}
         className="cozy-input"
       />
+      {birthInvalid && (
+        <span role="alert" className="text-[13px] font-medium text-destructive">
+          Essa data não existe. Confira o dia e o mês.
+        </span>
+      )}
     </label>
   );
 
