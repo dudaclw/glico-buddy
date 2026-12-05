@@ -59,6 +59,15 @@ export const Route = createFileRoute("/onboarding")({
 // A conta não é pedida aqui: o primeiro valor vem antes do cadastro.
 type Step = "welcome" | "who" | "child" | "parental" | "data" | "first";
 
+const STAGE_OF: Record<Step, "who" | "about" | "consent" | "first"> = {
+  welcome: "who",
+  who: "about",
+  child: "about",
+  parental: "consent",
+  data: "consent",
+  first: "first",
+};
+
 const ARTICLE_OPTIONS: Array<{ id: Article | "none"; label: string }> = [
   { id: "a", label: "Ela" },
   { id: "o", label: "Ele" },
@@ -170,6 +179,9 @@ function Onboarding() {
           "first",
         ];
   const index = Math.max(0, flow.indexOf(step));
+  // A barra mostra etapas, não telas: quem → sobre → consentimento → primeiro registro.
+  const stages = [...new Set(flow.map((item) => STAGE_OF[item]))];
+  const stageIndex = stages.indexOf(STAGE_OF[step]);
   const next = () => {
     const following = flow[index + 1];
     if (following) setStep(following);
@@ -395,42 +407,38 @@ function Onboarding() {
       <OceanAmbience />
 
       <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
-        <div className="mb-2 flex h-11 items-center justify-between">
-          {canBack ? (
+        <div className="mb-2 flex min-h-11 items-center gap-2.5">
+          {canBack && (
             <button
               type="button"
               aria-label="Voltar"
               onClick={back}
-              className="glass grid h-11 w-11 place-items-center rounded-full text-white active:scale-95"
+              className="glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-white active:scale-95"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
             </button>
-          ) : (
-            <span className="w-11" />
           )}
-          {flow.length > 1 && (
+          {stages.length > 1 && (
             <div
               role="progressbar"
-              aria-label="Progresso da entrada"
+              aria-label={`Etapa ${stageIndex + 1} de ${stages.length}`}
               aria-valuemin={1}
-              aria-valuemax={flow.length}
-              aria-valuenow={index + 1}
-              aria-valuetext={`Tela ${index + 1} de ${flow.length}`}
-              className="flex items-center gap-1.5"
+              aria-valuemax={stages.length}
+              aria-valuenow={stageIndex + 1}
+              className="grid flex-1 gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
             >
-              {flow.map((item, i) => (
+              {stages.map((stage, i) => (
                 <span
-                  key={item}
+                  key={stage}
                   className={cn(
-                    "h-2 rounded-full transition-all duration-300",
-                    i === index ? "w-6" : "w-2",
-                    i <= index ? "bg-white" : "bg-white/35",
+                    "h-[5px] rounded-full transition-colors duration-300",
+                    i <= stageIndex ? "bg-white" : "bg-white/30",
                   )}
                 />
               ))}
             </div>
           )}
-          <span className="w-11" />
         </div>
 
         {step === "welcome" && (
