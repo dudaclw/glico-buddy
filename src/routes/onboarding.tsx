@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  BellOff,
   Check,
   ChevronLeft,
   FileText,
@@ -9,7 +8,6 @@ import {
   LineChart,
   Lock,
   RotateCcw,
-  Share2,
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -692,11 +690,19 @@ function Onboarding() {
         {step === "data" && (
           <div key="data" className="flex min-h-0 flex-1 flex-col">
             {header(
-              <>
-                Seus dados
-                <br />
-                de saúde
-              </>,
+              forOther ? (
+                <>
+                  Os dados da
+                  <br />
+                  criança, com cuidado
+                </>
+              ) : (
+                <>
+                  Seus dados,
+                  <br />
+                  do seu jeito
+                </>
+              ),
               returning
                 ? "Atualizamos o app. Confira como cuidamos dos dados."
                 : "Leia com atenção antes de continuar.",
@@ -709,62 +715,41 @@ function Onboarding() {
             )}
             <Sheet>
               <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-5">
-                <p className="text-sm leading-relaxed text-[#3D4659] dark:text-muted-foreground">
-                  Para oferecer o diário de glicemia, o NIVELO precisa tratar informações de saúde.
-                  Abaixo explicamos, de forma objetiva, como isso é feito.
-                </p>
                 <ul className="rounded-[20px] border border-border bg-card px-3.5 py-0.5">
                   <ConsentItem
                     icon={<LineChart className="h-[18px] w-[18px]" />}
                     tile="bg-secondary text-primary"
-                    title="Dados coletados"
+                    title="O que guardamos"
                   >
-                    Registramos as glicemias e as doses de insulina informadas por você. O
-                    preenchimento da ficha de saúde é opcional.
+                    {forOther
+                      ? `As glicemias e as doses de insulina ${ofSubject(subject)} que você registrar, o nome e a data de nascimento ${pronounOf(draft.article)}.`
+                      : "As glicemias e as doses de insulina que você registrar e o seu nome."}{" "}
+                    A ficha de saúde é opcional.
                   </ConsentItem>
                   <ConsentItem
                     icon={<FileText className="h-[18px] w-[18px]" />}
                     tile="bg-success text-success-foreground"
-                    title="Finalidade"
+                    title="Para quê"
                   >
-                    As informações são utilizadas exclusivamente para compor o diário e gerar o
-                    relatório para as consultas.
+                    Histórico, lembretes e o relatório para a consulta. Nada é compartilhado sem
+                    você pedir, e não vendemos esses dados.
                   </ConsentItem>
                   <ConsentItem
                     icon={<Lock className="h-[18px] w-[18px]" />}
                     tile="bg-warning text-warning-foreground"
-                    title="Armazenamento e segurança"
+                    title="Onde"
                   >
                     {authEnabled
-                      ? "Os dados ficam neste aparelho e, quando você criar uma conta, também na nuvem, protegidos por autenticação. Não comercializamos suas informações."
-                      : "Os dados ficam guardados neste aparelho. Não comercializamos suas informações."}
-                  </ConsentItem>
-                  <ConsentItem
-                    icon={<Share2 className="h-[18px] w-[18px]" />}
-                    tile="bg-secondary text-secondary-foreground"
-                    title="Compartilhamento"
-                  >
-                    Os dados não são compartilhados com terceiros sem a sua autorização, por
-                    exemplo, quando você envia o relatório ao médico.
+                      ? "Neste celular e, se você criar uma conta, também na nuvem, protegidos por login."
+                      : "Neste celular."}
                   </ConsentItem>
                   <ConsentItem
                     icon={<RotateCcw className="h-[18px] w-[18px]" />}
                     tile="bg-muted text-muted-foreground"
-                    title="Seus direitos"
+                    title="Para apagar"
                   >
-                    Você pode consultar, corrigir, exportar ou excluir os dados a qualquer momento,
-                    no Perfil.
+                    No Perfil, a qualquer momento. Lá também dá para exportar ou corrigir.
                   </ConsentItem>
-                  {forOther && (
-                    <ConsentItem
-                      icon={<BellOff className="h-[18px] w-[18px]" />}
-                      tile="bg-muted text-muted-foreground"
-                      title="Lembrete não é alarme"
-                    >
-                      O NIVELO não monitora {withArticle(subject)}. Os lembretes avisam a hora de
-                      medir, mas não acompanham a glicemia sozinhos.
-                    </ConsentItem>
-                  )}
                 </ul>
                 <div className="flex items-start gap-3 rounded-2xl bg-secondary p-3.5">
                   <Info className="mt-px h-5 w-5 shrink-0 text-secondary-foreground" />
@@ -772,13 +757,16 @@ function Onboarding() {
                     <b>Aviso importante.</b> O NIVELO é uma ferramenta de registro e não é um
                     dispositivo médico. As informações exibidas não substituem a orientação da
                     equipe de saúde.
+                    {forOther &&
+                      ` Ele não monitora ${withArticle(subject)}: os lembretes só avisam a hora de medir.`}
                   </p>
                 </div>
               </div>
               <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background px-5 pb-7 pt-3">
                 <ConsentCheckbox checked={consent} onChange={setConsent}>
-                  Declaro que li as informações acima e autorizo o tratamento dos dados de saúde
-                  para as finalidades descritas.
+                  {forOther
+                    ? `Sou responsável legal por ${draft.name.trim() || "essa criança"} e autorizo o uso dos dados de saúde ${pronounOf(draft.article)} para essas finalidades.`
+                    : "Autorizo o uso dos meus dados de saúde para essas finalidades."}
                 </ConsentCheckbox>
                 <button
                   type="button"
