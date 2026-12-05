@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowRight,
   BellOff,
   Check,
   ChevronLeft,
@@ -29,7 +28,6 @@ import { markJustOnboarded } from "@/services/milestones";
 import {
   addCareProfile,
   areValidTargets,
-  CARE_FOR_LABELS,
   DEFAULT_PROFILE,
   isUnderChildAge,
   PARENTAL_CONSENT_VERSION,
@@ -65,6 +63,12 @@ const ARTICLE_OPTIONS: Array<{ id: Article | "none"; label: string }> = [
   { id: "a", label: "Ela" },
   { id: "o", label: "Ele" },
   { id: "none", label: "Prefiro não dizer" },
+];
+
+// O rótulo do cuidador fica "criança": o fluxo pede o consentimento parental (LGPD art. 14).
+const CARE_OPTIONS: Array<{ id: CareFor; title: string; hint: string }> = [
+  { id: "self", title: "Para mim", hint: "Eu cuido da minha glicemia" },
+  { id: "other", title: "Para uma criança que eu cuido", hint: "Filho, filha ou outra criança" },
 ];
 
 type Draft = {
@@ -430,60 +434,51 @@ function Onboarding() {
         </div>
 
         {step === "welcome" && (
-          <div key="welcome" className="flex flex-1 flex-col pb-7">
-            <div className="flex flex-1 items-center justify-center">
-              <div
-                role="img"
-                aria-label="Um atum nadando sem parar"
-                className="ocean-glow animate-enter grid h-[300px] w-full max-w-[340px] place-items-center"
-              >
-                <Tuna className="animate-swim h-[125px] w-[250px]" />
-              </div>
-            </div>
-            <div className="flex flex-col gap-3.5">
-              <span
-                className="glass animate-enter self-start rounded-full px-3.5 py-2 text-[13px] font-bold text-white"
-                style={{ animationDelay: "0.1s" }}
-              >
-                Menos de 2 minutos
-              </span>
-              <h1
-                className="animate-enter font-brand text-[44px] font-extrabold leading-none tracking-[-0.03em] text-white"
-                style={{ animationDelay: "0.2s" }}
-              >
-                Sempre em
-                <br />
-                movimento.
-              </h1>
-              <p
-                className="animate-enter text-[17px] leading-relaxed text-white/85"
-                style={{ animationDelay: "0.3s" }}
-              >
-                O atum não pode parar de nadar. O cuidado com a glicemia também é contínuo, e a
-                gente nada junto com você.
-              </p>
+          <div key="welcome" className="flex flex-1 flex-col gap-3.5 pb-7">
+            <Tuna className="animate-swim animate-enter mt-4 h-12 w-24" />
+            <h1
+              className="animate-enter font-brand text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white"
+              style={{ animationDelay: "0.1s" }}
+            >
+              Que bom ter você aqui.
+            </h1>
+            <p
+              className="animate-enter text-base leading-relaxed text-ocean-muted"
+              style={{ animationDelay: "0.2s" }}
+            >
+              O NIVELO ajuda a registrar a glicemia e a levar a semana pronta para a consulta.
+            </p>
+            <fieldset
+              className="animate-enter mt-[18px] flex flex-col gap-3.5"
+              style={{ animationDelay: "0.3s" }}
+            >
+              <legend className="mb-3.5 text-[15px] font-bold text-white">
+                Para quem é o NIVELO?
+              </legend>
+              {CARE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => {
+                    setDraft({ ...draft, careFor: option.id });
+                    setStep("who");
+                  }}
+                  className="glass flex min-h-[68px] flex-col gap-0.5 rounded-[18px] px-[18px] py-3.5 text-left text-white transition active:scale-[0.98]"
+                >
+                  <span className="text-[17px] font-extrabold">{option.title}</span>
+                  <span className="text-sm text-ocean-muted">{option.hint}</span>
+                </button>
+              ))}
+            </fieldset>
+            {authEnabled && (
               <button
                 type="button"
-                onClick={next}
-                className="animate-enter mt-2.5 flex h-[60px] items-center justify-center gap-2.5 rounded-[20px] bg-white text-[17px] font-extrabold text-[#0B1E5B] shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition active:scale-[0.97]"
-                style={{ animationDelay: "0.4s" }}
+                onClick={() => void navigate({ to: "/login", search: { entrar: 1 } })}
+                className="mt-auto flex min-h-11 items-center justify-center text-[15px] font-bold text-white"
               >
-                Começar
-                <ArrowRight className="h-5 w-5" strokeWidth={2.6} />
+                Já tenho conta
               </button>
-              {authEnabled ? (
-                <button
-                  type="button"
-                  onClick={() => void navigate({ to: "/login", search: { entrar: 1 } })}
-                  className="animate-enter flex min-h-11 items-center justify-center text-[15px] font-bold text-white"
-                  style={{ animationDelay: "0.5s" }}
-                >
-                  Já tenho conta
-                </button>
-              ) : (
-                <span className="min-h-2" />
-              )}
-            </div>
+            )}
           </div>
         )}
 
@@ -499,23 +494,6 @@ function Onboarding() {
             )}
             <Sheet>
               <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
-                <fieldset className="animate-enter flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-bold">Para quem é o NIVELO?</legend>
-                  <div className="grid grid-cols-2 gap-2" role="radiogroup">
-                    {(Object.keys(CARE_FOR_LABELS) as CareFor[]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        role="radio"
-                        aria-checked={draft.careFor === key}
-                        onClick={() => setDraft({ ...draft, careFor: key })}
-                        className={chip(draft.careFor === key)}
-                      >
-                        {key === "other" ? "Para uma criança que eu cuido" : CARE_FOR_LABELS[key]}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
                 {forOther ? (
                   <label className="animate-enter flex flex-col gap-2">
                     <span className="text-sm font-bold">Como você se chama?</span>

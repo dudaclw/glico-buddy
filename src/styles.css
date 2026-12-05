@@ -39,6 +39,8 @@
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted: var(--hero-muted);
   --color-hero-track: var(--hero-track);
+  --color-ocean-ink: var(--ocean-ink);
+  --color-ocean-muted: var(--ocean-muted);
   --color-mark: var(--mark);
   --color-status-low: var(--status-low);
   --color-status-low-strong: var(--status-low-strong);
@@ -91,6 +93,9 @@
   --hero-foreground: #ffffff;
   --hero-muted: #c9d6ff;
   --hero-track: #3a57b0;
+  /* Oceano do onboarding: o fundo é o mesmo em todos os temas. */
+  --ocean-ink: #0e2a86;
+  --ocean-muted: #cfe3ff;
   /* Corpo do atum dentro do app; a onda usa --accent. */
   --mark: #1f3e9c;
   /* Glicemia abaixo da meta: laranja em todos os temas, nunca vermelho. */
