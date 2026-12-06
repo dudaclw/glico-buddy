@@ -306,7 +306,6 @@ function ScatterCard({
           const cy = y(item.glucoseValue);
           const status = item.glucoseValue < min ? "low" : item.glucoseValue > max ? "high" : "in";
           const active = selected?.id === item.id;
-          const size = active ? 7 : 5.5;
           return (
             <g
               key={item.id}
@@ -320,27 +319,14 @@ function ScatterCard({
               className="cursor-pointer outline-none"
             >
               <circle cx={cx} cy={cy} r={11} fill="transparent" />
-              {status === "in" ? (
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={active ? 6 : 5}
-                  fill={DOT}
-                  stroke={active ? "white" : "none"}
-                  strokeWidth={2}
-                />
-              ) : (
-                <path
-                  d={
-                    status === "high"
-                      ? `M${cx} ${cy - size} L${cx + size} ${cy + size * 0.7} L${cx - size} ${cy + size * 0.7}Z`
-                      : `M${cx} ${cy + size} L${cx + size} ${cy - size * 0.7} L${cx - size} ${cy - size * 0.7}Z`
-                  }
-                  fill={status === "high" ? HIGH : LOW}
-                  stroke={active ? "white" : "none"}
-                  strokeWidth={1.5}
-                />
-              )}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={active ? 6 : 5}
+                fill={status === "high" ? HIGH : status === "low" ? LOW : DOT}
+                stroke={active ? "white" : "none"}
+                strokeWidth={2}
+              />
             </g>
           );
         })}
