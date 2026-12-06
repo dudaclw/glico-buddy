@@ -194,10 +194,7 @@ function FirstSteps({ steps, onReminders }: { steps: FirstStep[]; onReminders: (
 function ExampleWeek() {
   return (
     <section className="flex flex-col gap-2 rounded-[20px] border border-dashed border-[var(--app-input-border)] bg-card px-4 py-3.5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold">Sua semana vai ficar assim</h2>
-        <span className="text-xs font-bold tracking-[0.06em] text-muted-foreground">EXEMPLO</span>
-      </div>
+      <h2 className="text-sm font-bold">Sua semana vai ficar assim</h2>
       <svg
         viewBox="0 0 320 64"
         role="img"

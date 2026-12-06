@@ -379,9 +379,10 @@ function LatestReading({
             className="absolute inset-y-0 rounded-full bg-[#7FD3A0]"
             style={{ left: `${pos(min)}%`, right: `${100 - pos(max)}%` }}
           />
+          {/* A bolinha anda só dentro da barra: nas pontas (ex.: 500 mg/dL) ela não vaza do cartão. */}
           <div
-            className="absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-hero bg-white"
-            style={{ left: `${pos(value)}%` }}
+            className="absolute top-1/2 h-[18px] w-[18px] -translate-y-1/2 rounded-full border-[3px] border-hero bg-white"
+            style={{ left: `calc(${pos(value)}% - ${(pos(value) / 100) * 18}px)` }}
           />
         </div>
         <div className="relative h-4 text-xs font-medium text-hero-muted">
