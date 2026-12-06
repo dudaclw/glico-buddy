@@ -306,7 +306,6 @@ function ScatterCard({
           const cy = y(item.glucoseValue);
           const status = item.glucoseValue < min ? "low" : item.glucoseValue > max ? "high" : "in";
           const active = selected?.id === item.id;
-          const size = active ? 7 : 5.5;
           return (
             <g
               key={item.id}
@@ -320,52 +319,19 @@ function ScatterCard({
               className="cursor-pointer outline-none"
             >
               <circle cx={cx} cy={cy} r={11} fill="transparent" />
-              {status === "in" ? (
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={active ? 6 : 5}
-                  fill={DOT}
-                  stroke={active ? "white" : "none"}
-                  strokeWidth={2}
-                />
-              ) : (
-                <path
-                  d={
-                    status === "high"
-                      ? `M${cx} ${cy - size} L${cx + size} ${cy + size * 0.7} L${cx - size} ${cy + size * 0.7}Z`
-                      : `M${cx} ${cy + size} L${cx + size} ${cy - size * 0.7} L${cx - size} ${cy - size * 0.7}Z`
-                  }
-                  fill={status === "high" ? HIGH : LOW}
-                  stroke={active ? "white" : "none"}
-                  strokeWidth={1.5}
-                />
-              )}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={active ? 6 : 5}
+                fill={status === "high" ? HIGH : status === "low" ? LOW : DOT}
+                stroke={active ? "white" : "none"}
+                strokeWidth={2}
+              />
             </g>
           );
         })}
       </svg>
 
-      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="10" height="10" aria-hidden>
-            <circle cx="5" cy="5" r="5" fill={DOT} />
-          </svg>
-          Na meta
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="12" height="10" aria-hidden>
-            <path d="M6 0l6 10H0z" fill={HIGH} />
-          </svg>
-          Acima
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="12" height="10" aria-hidden>
-            <path d="M6 10l6-10H0z" fill={LOW} />
-          </svg>
-          Abaixo
-        </span>
-      </div>
       <p className="mt-2 min-h-5 px-1 text-sm text-muted-foreground" aria-live="polite">
         {selected ? (
           <>
