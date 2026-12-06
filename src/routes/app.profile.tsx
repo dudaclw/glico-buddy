@@ -121,13 +121,6 @@ function Profile() {
               {profile.diabetesType} · Meta {profile.targetMin}–{profile.targetMax} mg/dL
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="glass min-h-11 shrink-0 rounded-full px-4 text-sm font-bold text-white active:scale-95"
-          >
-            Editar
-          </button>
         </div>
         <dl className="relative grid grid-cols-3 gap-2">
           {[
@@ -179,32 +172,31 @@ function Profile() {
           </p>
         </section>
 
-        <GroupLabel>{isCaregiverView(profile) ? "Sobre quem você cuida" : "Sobre você"}</GroupLabel>
+        {/* Um só ponto de edição: todos os campos abrem o mesmo formulário. */}
+        <div className="mx-1 mt-2 flex items-center justify-between">
+          <h2 className="font-sans text-[13px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+            {isCaregiverView(profile) ? "Sobre quem você cuida" : "Sobre você"}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="flex min-h-11 items-center px-1 text-sm font-bold text-primary"
+          >
+            Editar
+          </button>
+        </div>
         <Group>
           {isCaregiverView(profile) && (
-            <Row
-              label="Seu nome"
-              value={profile.caregiverName.trim() || "Não informado"}
-              onClick={() => setEditing(true)}
-            />
+            <InfoRow label="Seu nome" value={profile.caregiverName.trim() || "Não informado"} />
           )}
-          <Row label="Nome" value={name || "Não informado"} onClick={() => setEditing(true)} />
-          <Row
-            label="Tipo de diabetes"
-            value={profile.diabetesType}
-            onClick={() => setEditing(true)}
-          />
-          <Row
+          <InfoRow label="Nome" value={name || "Não informado"} />
+          <InfoRow label="Tipo de diabetes" value={profile.diabetesType} />
+          <InfoRow
             label="Tratamento"
             value={profile.treatment ? TREATMENT_LABELS[profile.treatment] : "Não informado"}
-            onClick={() => setEditing(true)}
           />
-          <Row
-            label="Data de nascimento"
-            value={formatBirthDate(profile.birthDate)}
-            onClick={() => setEditing(true)}
-          />
-          <Row label="Nome da fazenda" value={profile.farmName} onClick={() => setEditing(true)} />
+          <InfoRow label="Data de nascimento" value={formatBirthDate(profile.birthDate)} />
+          <InfoRow label="Nome da fazenda" value={profile.farmName} />
         </Group>
 
         <GroupLabel>Lembretes</GroupLabel>
@@ -321,15 +313,14 @@ function IconTile({ children, className }: { children: ReactNode; className?: st
   );
 }
 
-function Row({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <button type="button" onClick={onClick} className={rowClass}>
+    <div className={cn(rowClass, "cursor-default")}>
       <span>{label}</span>
-      <span className="ml-auto flex min-w-0 items-center gap-1.5 text-sm font-medium text-muted-foreground">
-        <span className="truncate">{value}</span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#9AA1B0]" strokeWidth={2.4} aria-hidden />
+      <span className="ml-auto min-w-0 truncate text-sm font-medium text-muted-foreground">
+        {value}
       </span>
-    </button>
+    </div>
   );
 }
 
