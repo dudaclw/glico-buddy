@@ -115,6 +115,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "NIVELO" },
       { property: "og:description", content: "A vida não para. Seu cuidado também não." },
       { property: "og:type", content: "website" },
+      // Nome embaixo do ícone na tela inicial (sem isso o iOS usa o título inteiro).
+      { name: "apple-mobile-web-app-title", content: "NIVELO" },
+      { name: "application-name", content: "NIVELO" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -125,6 +128,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      // iPhone: "Adicionar à Tela de Início" usa este ícone; sem ele o Safari tira um print da página.
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
