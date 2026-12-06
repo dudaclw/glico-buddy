@@ -12,7 +12,11 @@ import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "../components/ui/sonner";
+import { useEffect } from "react";
+import { useProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
+import { AuthProvider } from "@/lib/auth";
+import { isCaregiverView } from "@/services/profile";
 
 const THEME_INIT_SCRIPT = `
 (() => {
@@ -20,12 +24,27 @@ const THEME_INIT_SCRIPT = `
   let theme = "light";
 
   try {
-    theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
-    localStorage.setItem("theme", theme);
+    const saved = localStorage.getItem("theme");
+    const choice = saved === "dark" || saved === "system" ? saved : "light";
+    localStorage.setItem("theme", choice);
+    theme =
+      choice === "system"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : choice;
   } catch {}
 
   root.classList.remove("light", "dark");
   root.classList.add(theme);
+
+  // Perfil de criança aberto usa o tema Acolhedor (design system NIVELO).
+  try {
+    const care = JSON.parse(localStorage.getItem("glicotrack_care_profiles") || "{}");
+    const profiles = Array.isArray(care.profiles) ? care.profiles : [];
+    const active = profiles.find((p) => p.id === care.activeId) || profiles[0];
+    root.classList.toggle("acolhedor", Boolean(active && active.kind === "child"));
+  } catch {}
   root.style.colorScheme = theme === "dark" ? "dark" : "only light";
 
   const colorScheme = document.querySelector('meta[name="color-scheme"]');
@@ -34,7 +53,7 @@ const THEME_INIT_SCRIPT = `
 
   if (colorScheme) colorScheme.content = theme === "dark" ? "dark" : "only light";
   if (supportedSchemes) supportedSchemes.content = theme === "dark" ? "dark" : "light";
-  if (themeColor) themeColor.content = theme === "dark" ? "#1E1B16" : "#8CCAF7";
+  if (themeColor) themeColor.content = theme === "dark" ? "#07142A" : "#FBF7F1";
 })();
 `;
 
@@ -87,14 +106,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "only light" },
       { name: "supported-color-schemes", content: "light" },
-      { name: "theme-color", content: "#8CCAF7" },
-      { title: "dailyglico — diário glicêmico cozy" },
+      { name: "theme-color", content: "#FBF7F1" },
+      { title: "NIVELO — A vida não para. Seu cuidado também não." },
       {
         name: "description",
-        content: "Diário mobile-first para registro glicêmico rápido e acolhedor.",
+        content: "Acompanhe glicemia e indicadores do dia a dia. Cada nível conta.",
       },
-      { property: "og:title", content: "DailyGlico" },
-      { property: "og:description", content: "Diário de glicemia simples, cozy e prático." },
+      { property: "og:title", content: "NIVELO" },
+      { property: "og:description", content: "A vida não para. Seu cuidado também não." },
       { property: "og:type", content: "website" },
     ],
     links: [
@@ -103,8 +122,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
@@ -132,10 +152,17 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useTheme();
+  const { profile } = useProfile();
+  const acolhedor = isCaregiverView(profile);
+  useEffect(() => {
+    document.documentElement.classList.toggle("acolhedor", acolhedor);
+  }, [acolhedor]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );

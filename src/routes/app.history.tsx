@@ -11,7 +11,12 @@ import {
 } from "@/components/cozy";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { importMeasurements } from "@/services/measurements";
-import type { Measurement, MeasurementInput, PeriodId } from "@/types/measurement";
+import {
+  isValidGlucose,
+  type Measurement,
+  type MeasurementInput,
+  type PeriodId,
+} from "@/types/measurement";
 import { getMonthKey, groupMeasurementsByDate } from "@/utils/measurementCalculations";
 
 export const Route = createFileRoute("/app/history")({
@@ -84,15 +89,15 @@ function History() {
   return (
     <div className="space-y-4 pt-2">
       <header>
-        <p className="text-sm font-black uppercase tracking-wide text-[#5e8e57]">Diário</p>
-        <h1 className="text-3xl font-black text-[#4a3828]">Histórico</h1>
-        <p className="mt-1 text-sm font-bold text-[#7c6242]">
+        <p className="text-sm font-bold text-primary">Diário</p>
+        <h1 className="text-3xl font-bold text-foreground">Histórico</h1>
+        <p className="mt-1 text-sm font-bold text-muted-foreground">
           Seus registros organizados como páginas de um caderno.
         </p>
       </header>
 
       <CozyCard className="p-3">
-        <label className="flex items-center gap-2 text-xs font-black uppercase tracking-wide text-[#7c6242]">
+        <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
           <Filter className="h-4 w-4" />
           Filtrar por mês
         </label>
@@ -100,15 +105,15 @@ function History() {
           type="month"
           value={month}
           onChange={(event) => setMonth(event.target.value)}
-          className="mt-2 h-14 w-full rounded-2xl border-2 border-[#dcbf8b] bg-[#fffdf4] px-4 text-base font-black text-[#4a3828] outline-none focus:border-[#A67C52]"
+          className="mt-2 h-14 w-full rounded-2xl border border-border bg-card px-4 text-base font-bold text-foreground outline-none focus:border-primary"
         />
       </CozyCard>
 
       <CozyCard variant="sky" className="p-3">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-[#255a7c]">Importar medições antigas</p>
-            <p className="mt-1 text-xs font-bold text-[#6a7f91]">
+            <p className="text-sm font-bold text-secondary-foreground">Importar medições antigas</p>
+            <p className="mt-1 text-xs font-bold text-muted-foreground">
               Paliativo enquanto o Supabase não entra: envie um .json com registros anteriores.
             </p>
           </div>
@@ -116,9 +121,9 @@ function History() {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             aria-label="Importar arquivo JSON de medições"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-2 border-[#8b613b] bg-[#F7D66B] text-[#5f3f23] shadow-tile active:scale-95"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-transparent bg-accent text-foreground shadow-tile active:scale-95"
           >
-            <Upload className="h-5 w-5" strokeWidth={3} />
+            <Upload className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <input
             ref={fileInputRef}
@@ -142,14 +147,14 @@ function History() {
       )}
 
       <CozyCard variant="sky" className="p-3">
-        <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-black">
-          <span className="rounded-2xl border-2 border-[#72b9ee] bg-[#A7D8FF] px-2 py-2 text-[#255a7c]">
+        <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+          <span className="rounded-2xl bg-destructive/10 px-2 py-2 text-destructive">
             Hipo &lt; 70
           </span>
-          <span className="rounded-2xl border-2 border-[#82cf67] bg-[#B8E986] px-2 py-2 text-[#315b25]">
+          <span className="rounded-2xl bg-success px-2 py-2 text-success-foreground">
             Ideal 70-180
           </span>
-          <span className="rounded-2xl border-2 border-[#f1a85f] bg-[#FFC48C] px-2 py-2 text-[#75451b]">
+          <span className="rounded-2xl bg-warning px-2 py-2 text-warning-foreground">
             Alta &gt; 180
           </span>
         </div>
@@ -157,17 +162,17 @@ function History() {
 
       {groups.length === 0 ? (
         <CozyCard>
-          <p className="text-base font-black text-[#4a3828]">Nenhuma medição registrada ainda.</p>
-          <p className="mt-1 text-sm font-bold text-[#8a6b45]">
+          <p className="text-base font-bold text-foreground">Nenhuma medição registrada ainda.</p>
+          <p className="mt-1 text-sm font-bold text-muted-foreground">
             Cadastre sua primeira glicemia para visualizar o histórico.
           </p>
         </CozyCard>
       ) : (
         groups.map(([date, list]) => (
           <section key={date} className="space-y-2">
-            <div className="flex items-center gap-2 px-1 text-[#5e8e57]">
+            <div className="flex items-center gap-2 px-1 text-primary">
               <CalendarDays className="h-5 w-5" />
-              <h2 className="text-sm font-black uppercase tracking-wide">
+              <h2 className="text-sm font-bold">
                 {new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", {
                   weekday: "long",
                   day: "2-digit",
@@ -206,20 +211,23 @@ function EditMeasurementCard({
   const [insulinUnits, setInsulinUnits] = useState(measurement.insulinUnits ?? 0);
   const [notes, setNotes] = useState(measurement.notes ?? "");
   const glucoseValue = Number(glucose);
-  const canSave = Boolean(date) && Boolean(period) && glucoseValue > 0 && insulinUnits >= 0;
+  const canSave =
+    Boolean(date) && Boolean(period) && isValidGlucose(glucoseValue) && insulinUnits >= 0;
 
   return (
     <CozyCard className="p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-black text-[#4a3828]">Editar medição</h2>
-          <p className="text-xs font-bold text-[#8a6b45]">Atualiza o mesmo registro no diário.</p>
+          <h2 className="text-base font-bold text-foreground">Editar medição</h2>
+          <p className="text-xs font-bold text-muted-foreground">
+            Atualiza o mesmo registro no diário.
+          </p>
         </div>
         <button
           type="button"
           onClick={onCancel}
           aria-label="Cancelar edição"
-          className="grid h-10 w-10 place-items-center rounded-xl border-2 border-[#dcbf8b] bg-[#fffdf4] text-[#765739]"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
         >
           <X className="h-5 w-5" />
         </button>
@@ -260,9 +268,7 @@ function EditMeasurementCard({
       </div>
 
       <div className="mt-3">
-        <p className="mb-2 text-xs font-black uppercase tracking-wide text-[#7c6242]">
-          Período do dia
-        </p>
+        <p className="mb-2 text-xs font-bold text-muted-foreground">Período do dia</p>
         <PeriodSelector value={period} onChange={setPeriod} />
       </div>
 
@@ -296,7 +302,7 @@ function EditMeasurementCard({
             notes,
           })
         }
-        className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-[1.2rem] border-2 border-[#8b613b] bg-[#7CC576] px-5 text-base font-black text-white shadow-cozy transition active:scale-[0.98] disabled:opacity-50"
+        className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-[1.2rem] border border-transparent bg-primary px-5 text-base font-bold text-white shadow-cozy transition active:scale-[0.98] disabled:opacity-50"
       >
         <Save className="h-5 w-5" />
         Salvar alterações
@@ -308,9 +314,7 @@ function EditMeasurementCard({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-black uppercase tracking-wide text-[#7c6242]">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs font-bold text-muted-foreground">{label}</span>
       {children}
     </label>
   );

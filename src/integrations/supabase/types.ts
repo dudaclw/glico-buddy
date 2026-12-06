@@ -14,8 +14,107 @@ export type Database = {
   }
   public: {
     Tables: {
+      care_profiles: {
+        Row: {
+          article: string | null
+          birth_date: string | null
+          created_at: string
+          diabetes_type: string | null
+          health_prompt: Json | null
+          health_record: Json | null
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          parental_consent_at: string | null
+          parental_consent_by: string | null
+          parental_consent_name: string | null
+          parental_consent_version: string | null
+          target_max: number
+          target_min: number
+          treatment: string | null
+          updated_at: string
+        }
+        Insert: {
+          article?: string | null
+          birth_date?: string | null
+          created_at?: string
+          diabetes_type?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
+          id?: string
+          kind: string
+          name?: string
+          owner_id: string
+          parental_consent_at?: string | null
+          parental_consent_by?: string | null
+          parental_consent_name?: string | null
+          parental_consent_version?: string | null
+          target_max?: number
+          target_min?: number
+          treatment?: string | null
+          updated_at?: string
+        }
+        Update: {
+          article?: string | null
+          birth_date?: string | null
+          created_at?: string
+          diabetes_type?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
+          id?: string
+          kind?: string
+          name?: string
+          owner_id?: string
+          parental_consent_at?: string | null
+          parental_consent_by?: string | null
+          parental_consent_name?: string | null
+          parental_consent_version?: string | null
+          target_max?: number
+          target_min?: number
+          treatment?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      game_state: {
+        Row: { state: Json; updated_at: string; user_id: string }
+        Insert: { state?: Json; updated_at?: string; user_id: string }
+        Update: { state?: Json; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          expires_at: string | null
+          plan: string
+          status: string
+          store: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          plan?: string
+          status?: string
+          store?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          plan?: string
+          status?: string
+          store?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       measurements: {
         Row: {
+          profile_id: string | null
+          recorded_by: string | null
+          recorded_by_name: string | null
           created_at: string
           glucose_value: number
           id: string
@@ -24,9 +123,14 @@ export type Database = {
           measured_at: string
           notes: string | null
           period: string
+          reward_granted: boolean
+          updated_at: string | null
           user_id: string
         }
         Insert: {
+          profile_id?: string | null
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           created_at?: string
           glucose_value: number
           id?: string
@@ -35,9 +139,14 @@ export type Database = {
           measured_at?: string
           notes?: string | null
           period: string
+          reward_granted?: boolean
+          updated_at?: string | null
           user_id: string
         }
         Update: {
+          profile_id?: string | null
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           created_at?: string
           glucose_value?: number
           id?: string
@@ -46,39 +155,71 @@ export type Database = {
           measured_at?: string
           notes?: string | null
           period?: string
+          reward_granted?: boolean
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
       }
       profiles: {
         Row: {
+          active_profile_id: string | null
+          caregiver_name: string | null
           birth_date: string | null
+          care_for: string | null
+          consent_at: string | null
           created_at: string
           diabetes_type: string | null
+          farm_name: string | null
+          health_prompt: Json | null
+          health_record: Json | null
           id: string
           name: string | null
+          onboarded_at: string | null
+          reminders: boolean
           target_max: number
           target_min: number
+          treatment: string | null
           updated_at: string
         }
         Insert: {
+          active_profile_id?: string | null
+          caregiver_name?: string | null
           birth_date?: string | null
+          care_for?: string | null
+          consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null
+          farm_name?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
           id: string
           name?: string | null
+          onboarded_at?: string | null
+          reminders?: boolean
           target_max?: number
           target_min?: number
+          treatment?: string | null
           updated_at?: string
         }
         Update: {
+          active_profile_id?: string | null
+          caregiver_name?: string | null
           birth_date?: string | null
+          care_for?: string | null
+          consent_at?: string | null
           created_at?: string
           diabetes_type?: string | null
+          farm_name?: string | null
+          health_prompt?: Json | null
+          health_record?: Json | null
           id?: string
           name?: string | null
+          onboarded_at?: string | null
+          reminders?: boolean
           target_max?: number
           target_min?: number
+          treatment?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -88,7 +229,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppFarmRouteImport } from './routes/app.farm'
+import { Route as AppHealthRouteImport } from './routes/app.health'
 import { Route as AppHistoryRouteImport } from './routes/app.history'
 import { Route as AppNewRouteImport } from './routes/app.new'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
@@ -34,6 +36,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -42,6 +49,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppFarmRoute = AppFarmRouteImport.update({
   id: '/farm',
   path: '/farm',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHealthRoute = AppHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => AppRoute,
 } as any)
 const AppHistoryRoute = AppHistoryRouteImport.update({
@@ -69,7 +81,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/app/farm': typeof AppFarmRoute
+  '/app/health': typeof AppHealthRoute
   '/app/history': typeof AppHistoryRoute
   '/app/new': typeof AppNewRoute
   '/app/profile': typeof AppProfileRoute
@@ -79,7 +93,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/app/farm': typeof AppFarmRoute
+  '/app/health': typeof AppHealthRoute
   '/app/history': typeof AppHistoryRoute
   '/app/new': typeof AppNewRoute
   '/app/profile': typeof AppProfileRoute
@@ -91,7 +107,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/app/farm': typeof AppFarmRoute
+  '/app/health': typeof AppHealthRoute
   '/app/history': typeof AppHistoryRoute
   '/app/new': typeof AppNewRoute
   '/app/profile': typeof AppProfileRoute
@@ -104,7 +122,9 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/login'
+    | '/onboarding'
     | '/app/farm'
+    | '/app/health'
     | '/app/history'
     | '/app/new'
     | '/app/profile'
@@ -114,7 +134,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/onboarding'
     | '/app/farm'
+    | '/app/health'
     | '/app/history'
     | '/app/new'
     | '/app/profile'
@@ -125,7 +147,9 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/login'
+    | '/onboarding'
     | '/app/farm'
+    | '/app/health'
     | '/app/history'
     | '/app/new'
     | '/app/profile'
@@ -137,6 +161,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -162,6 +187,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/': {
       id: '/app/'
       path: '/'
@@ -174,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/farm'
       fullPath: '/app/farm'
       preLoaderRoute: typeof AppFarmRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/health': {
+      id: '/app/health'
+      path: '/health'
+      fullPath: '/app/health'
+      preLoaderRoute: typeof AppHealthRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/history': {
@@ -209,6 +248,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppFarmRoute: typeof AppFarmRoute
+  AppHealthRoute: typeof AppHealthRoute
   AppHistoryRoute: typeof AppHistoryRoute
   AppNewRoute: typeof AppNewRoute
   AppProfileRoute: typeof AppProfileRoute
@@ -218,6 +258,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppFarmRoute: AppFarmRoute,
+  AppHealthRoute: AppHealthRoute,
   AppHistoryRoute: AppHistoryRoute,
   AppNewRoute: AppNewRoute,
   AppProfileRoute: AppProfileRoute,
@@ -231,6 +272,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

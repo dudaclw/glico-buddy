@@ -1,4 +1,10 @@
-import type { Measurement, MeasurementInput, PeriodId } from "@/types/measurement";
+import {
+  isValidGlucose,
+  type Measurement,
+  type MeasurementInput,
+  type PeriodId,
+} from "@/types/measurement";
+import { activeCareProfile, getCareProfilesState, getUserProfile } from "@/services/profile";
 import { claimGlucoseRecordReward } from "@/services/rewards";
 
 export const STORAGE_KEY = "glicotrack_measurements";
@@ -84,7 +90,25 @@ function normalizeMeasurement(value: unknown): Measurement | null {
     rewardGranted: item.rewardGranted === true,
     createdAt,
     updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : undefined,
+    profileId: typeof item.profileId === "string" ? item.profileId : undefined,
+    recordedBy:
+      typeof item.recordedBy === "string" && item.recordedBy.trim() ? item.recordedBy : undefined,
   };
+}
+
+/**
+ * Perfil de uma medição. As antigas, de antes dos perfis, pertencem ao primeiro perfil criado.
+ */
+export function measurementProfileId(item: Measurement, state = getCareProfilesState()) {
+  return item.profileId ?? state.profiles[0]?.id;
+}
+
+/** Medições do perfil aberto agora. */
+export function getActiveProfileMeasurements(all = getMeasurements()) {
+  const state = getCareProfilesState();
+  const active = activeCareProfile(state);
+  if (!active) return all;
+  return all.filter((item) => measurementProfileId(item, state) === active.id);
 }
 
 function normalizeImportItem(value: unknown): MeasurementInput | null {
@@ -100,8 +124,7 @@ function normalizeImportItem(value: unknown): MeasurementInput | null {
     !isDateKey(item.date) ||
     !isTimeKey(item.time) ||
     !isPeriodId(item.period) ||
-    !Number.isFinite(glucoseValue) ||
-    glucoseValue <= 0 ||
+    !isValidGlucose(glucoseValue) ||
     (insulinUnits !== undefined && (!Number.isFinite(insulinUnits) || insulinUnits < 0))
   ) {
     return null;
@@ -177,6 +200,8 @@ export function createMeasurement(input: MeasurementInput): MeasurementCreateRes
     notes: input.notes?.trim() || undefined,
     rewardGranted: false,
     createdAt: now,
+    profileId: activeCareProfile()?.id,
+    recordedBy: getUserProfile().caregiverName.trim() || undefined,
   };
   const existingMeasurements = getMeasurements();
   const { rewardAmount, counted } = claimGlucoseRecordReward(measurement, existingMeasurements);
@@ -258,6 +283,7 @@ export function importMeasurements(rawItems: unknown[]): ImportMeasurementsResul
 
     imported.push({
       ...normalized,
+      profileId: activeCareProfile()?.id,
       id: createId(),
       glucose: normalized.glucoseValue,
       rewardGranted: true,

@@ -35,57 +35,83 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-track: var(--hero-track);
+  --color-ocean-ink: var(--ocean-ink);
+  --color-ocean-muted: var(--ocean-muted);
+  --color-mark: var(--mark);
+  --color-status-low: var(--status-low);
+  --color-status-low-strong: var(--status-low-strong);
+  --color-status-low-surface: var(--status-low-surface);
+  --color-status-low-foreground: var(--status-low-foreground);
+  --color-status-low-muted: var(--status-low-muted);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  /* Títulos de destaque (onboarding e perfil). */
+  --font-brand: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 :root {
   color-scheme: only light;
-  --radius: 1.2rem;
-  --app-body-bg: #fff7e6;
-  --app-foreground: #4b352a;
-  --app-sky: #8ccaf7;
-  --app-ground: #dff3c8;
-  --app-sky-pixel-x: rgba(255, 255, 255, 0.34);
-  --app-sky-pixel-y: rgba(255, 255, 255, 0.22);
-  --app-input-bg: #fffdf4;
-  --app-input-border: #dcbf8b;
-  --app-input-focus: #a67c52;
-  --app-shadow-line: #8b613b;
-  --app-shadow-glow: rgba(95, 63, 35, 0.16);
-  --background: #fff7e6;
-  --foreground: #4b352a;
-  --card: #fff7e6;
-  --card-foreground: #4b352a;
-  --popover: #fff7e6;
-  --popover-foreground: #4b352a;
-  --primary: #7cc576;
+  --radius: 1rem;
+  --app-body-bg: #fbf7f1;
+  --app-foreground: #12203f;
+  --app-sky: #ffe4cc;
+  --app-input-bg: #ffffff;
+  --app-input-border: #e1d8ca;
+  --app-input-focus: #2453d6;
+  --app-shadow: 0 1px 2px rgba(120, 82, 40, 0.05), 0 8px 24px rgba(120, 82, 40, 0.07);
+  --background: #fbf7f1;
+  --foreground: #12203f;
+  --card: #ffffff;
+  --card-foreground: #12203f;
+  --popover: #ffffff;
+  --popover-foreground: #12203f;
+  --primary: #2453d6;
   --primary-foreground: #ffffff;
-  --primary-glow: #b8e986;
-  --secondary: #8ccaf7;
-  --secondary-foreground: #294f68;
-  --muted: #f2dfb8;
-  --muted-foreground: #7c6242;
-  --accent: #f7d66b;
-  --accent-foreground: #5f3f23;
-  --success: #b8e986;
-  --success-foreground: #315b25;
-  --warning: #ffc48c;
-  --warning-foreground: #75451b;
-  --destructive: #d58661;
+  --primary-glow: #4c7df5;
+  --secondary: #e8eeff;
+  --secondary-foreground: #1a3fa8;
+  --muted: #f3eee6;
+  --muted-foreground: #5b6478;
+  --accent: #55c5f2;
+  --accent-foreground: #073b8c;
+  --success: #e3f4e8;
+  --success-foreground: #1d6b3a;
+  --warning: #fcebd5;
+  --warning-foreground: #8a4a06;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #dcbf8b;
-  --input: #fffdf4;
-  --ring: #7cc576;
-  --chart-1: #7cc576;
-  --chart-2: #8ccaf7;
-  --chart-3: #f7d66b;
-  --chart-4: #ffc48c;
-  --chart-5: #a67c52;
+  --hero: #1f3e9c;
+  --hero-foreground: #ffffff;
+  --hero-muted: #c9d6ff;
+  --hero-track: #3a57b0;
+  /* Oceano do onboarding: o fundo é o mesmo em todos os temas. */
+  --ocean-ink: #0e2a86;
+  --ocean-muted: #cfe3ff;
+  /* Corpo do atum dentro do app; a onda usa --accent. */
+  --mark: #1f3e9c;
+  /* Glicemia abaixo da meta: laranja em todos os temas, nunca vermelho. */
+  --status-low: #c26a12;
+  --status-low-strong: #a8560a;
+  --status-low-surface: #fff4e5;
+  --status-low-foreground: #8a4a06;
+  --status-low-muted: #5b4a36;
+  --border: #efe7db;
+  --input: #ffffff;
+  --ring: #2453d6;
+  --chart-1: #2453d6;
+  --chart-2: #55c5f2;
+  --chart-3: #073b8c;
+  --chart-4: #f2994a;
+  --chart-5: #56667f;
 }
 
 html.light {
@@ -94,38 +120,124 @@ html.light {
 
 html.dark {
   color-scheme: dark;
-  --app-body-bg: #1e1b16;
-  --app-foreground: #fff7e6;
-  --app-sky: #2c3843;
-  --app-ground: #282e23;
-  --app-sky-pixel-x: rgba(255, 255, 255, 0.11);
-  --app-sky-pixel-y: rgba(255, 255, 255, 0.08);
-  --app-input-bg: #2a3340;
-  --app-input-border: #6c7e74;
-  --app-input-focus: #b8e986;
-  --app-shadow-line: #121821;
-  --app-shadow-glow: rgba(0, 0, 0, 0.38);
-  --background: #1e1b16;
-  --foreground: #fff7e6;
-  --card: #28231d;
-  --card-foreground: #fff7e6;
-  --popover: #28231d;
-  --popover-foreground: #fff7e6;
-  --muted: #394353;
-  --muted-foreground: #d9c9ad;
-  --border: #6c7e74;
-  --input: #2a3340;
+  --app-body-bg: #07142a;
+  --app-foreground: #eaf2fb;
+  --app-sky: #0b2347;
+  --app-input-bg: #0d1e38;
+  --app-input-border: #1e3558;
+  --app-input-focus: #55c5f2;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --background: #07142a;
+  --foreground: #eaf2fb;
+  --card: #0d1e38;
+  --card-foreground: #eaf2fb;
+  --popover: #0d1e38;
+  --popover-foreground: #eaf2fb;
+  --primary: #3d8bff;
+  --secondary: #0f2f4d;
+  --secondary-foreground: #8fd8f7;
+  --muted: #13284a;
+  --muted-foreground: #9fb3cf;
+  --accent: #55c5f2;
+  --success: #0f3326;
+  --success-foreground: #7fe0b0;
+  --warning: #3a2a18;
+  --warning-foreground: #ffc48c;
+  --hero: #0a3a8a;
+  --hero-muted: #c9d6ff;
+  --hero-track: #2a4a9a;
+  --mark: #eaf2fb;
+  --status-low-surface: #2b1d10;
+  --status-low-foreground: #f2b27a;
+  --status-low-muted: #e8d6c2;
+  --border: #1e3558;
+  --input: #0d1e38;
 }
 
-html.light body {
-  background-color: #fff7e6;
-  color: #4b352a;
-  color-scheme: only light;
+/* Tema Acolhedor: perfil cuidador (design system NIVELO). Verde-mar e pêssego do entardecer. */
+html.acolhedor {
+  --app-body-bg: #fbf4ec;
+  --app-foreground: #1c2b3a;
+  --app-sky: #ffe0c7;
+  --app-input-bg: #ffffff;
+  --app-input-border: #a08a72;
+  --app-input-focus: #1f6e78;
+  --background: #fbf4ec;
+  --foreground: #1c2b3a;
+  --card: #fffaf5;
+  --card-foreground: #1c2b3a;
+  --popover: #fffaf5;
+  --popover-foreground: #1c2b3a;
+  --primary: #1f6e78;
+  --primary-foreground: #ffffff;
+  --primary-glow: #3a8f98;
+  --secondary: #e3f1ef;
+  --secondary-foreground: #17555c;
+  --muted: #f4ebe0;
+  --muted-foreground: #5e6470;
+  --accent: #f4a77a;
+  --accent-foreground: #5a2a10;
+  --hero: #23525e;
+  --hero-foreground: #ffffff;
+  --hero-muted: #cfe6e3;
+  --hero-track: #3d6f7a;
+  --mark: #23525e;
+  --border: #efe2d2;
+  --input: #ffffff;
+  --ring: #1f6e78;
+  --chart-1: #1f6e78;
+  --chart-2: #f4a77a;
+  --chart-3: #23525e;
+  --chart-4: #4f8d86;
 }
 
+/* Acolhedor escuro, opção "Madrugada acolhedora": quem mede de madrugada é o cuidador. */
+html.acolhedor.dark {
+  --app-body-bg: #131a1e;
+  --app-foreground: #d3ddda;
+  --app-sky: #18232a;
+  --app-input-bg: #1a2328;
+  --app-input-border: #5f7477;
+  --app-input-focus: #6fb7b5;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --background: #131a1e;
+  --foreground: #d3ddda;
+  --card: #1a2328;
+  --card-foreground: #d3ddda;
+  --popover: #1a2328;
+  --popover-foreground: #d3ddda;
+  --primary: #6fb7b5;
+  --primary-foreground: #0b2224;
+  --primary-glow: #8cc9c5;
+  --secondary: #1d2d31;
+  --secondary-foreground: #a3cfca;
+  --muted: #222d33;
+  --muted-foreground: #98a6a6;
+  --accent: #f4a77a;
+  --accent-foreground: #3a2a20;
+  --success: #0f3326;
+  --success-foreground: #7fe0b0;
+  --warning: #3a2a18;
+  --warning-foreground: #ffc48c;
+  --hero: #22383d;
+  --hero-foreground: #ffffff;
+  --hero-muted: #b5ccca;
+  --hero-track: #33505a;
+  --mark: #d3ddda;
+  --status-low-surface: #2b1d10;
+  --status-low-foreground: #f2b27a;
+  --status-low-muted: #e8d6c2;
+  --border: #29363c;
+  --input: #1a2328;
+  --ring: #6fb7b5;
+  --chart-1: #6fb7b5;
+  --chart-3: #a3cfca;
+}
+
+html.light body,
 html.dark body {
-  background-color: #1e1b16;
-  color: #fff7e6;
+  background-color: var(--app-body-bg);
+  color: var(--app-foreground);
 }
 
 @layer base {
@@ -141,7 +253,7 @@ html.dark body {
   body {
     background: var(--app-body-bg);
     color: var(--app-foreground);
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -149,8 +261,10 @@ html.dark body {
   h2,
   h3,
   h4 {
-    font-weight: 900;
-    letter-spacing: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   button,
@@ -163,17 +277,29 @@ html.dark body {
 
 @layer utilities {
   .bg-gradient-primary {
-    background-image: linear-gradient(135deg, #7cc576, #b8e986);
+    background-image: linear-gradient(135deg, var(--primary), var(--primary-glow));
   }
 
   .bg-gradient-soft {
-    background-image: linear-gradient(180deg, #dff2ff, #fff7e6 48%, #dff3c8);
+    background: var(--app-body-bg);
   }
 
+  /* Amanhecer sobre o mar: pêssego à esquerda, azul-claro à direita. */
   .bg-farm {
     background:
-      linear-gradient(180deg, var(--app-sky) 0 28%, transparent 28%),
-      linear-gradient(180deg, transparent 0 64%, var(--app-ground) 64% 100%), var(--app-body-bg);
+      radial-gradient(70% 300px at 0% -40px, var(--app-sky), transparent 100%),
+      radial-gradient(
+        70% 300px at 100% -40px,
+        color-mix(in srgb, var(--accent) 22%, transparent),
+        transparent 100%
+      ),
+      var(--app-body-bg);
+  }
+
+  .bg-hero-warm {
+    background:
+      radial-gradient(140px 140px at 92% 4%, rgba(255, 190, 140, 0.55), transparent 70%),
+      linear-gradient(155deg, #0b5ed7 0%, var(--hero) 70%);
   }
 
   .bg-farm-background {
@@ -184,40 +310,22 @@ html.dark body {
     image-rendering: pixelated;
   }
 
-  .bg-sky-pixels {
-    background-image:
-      linear-gradient(90deg, var(--app-sky-pixel-x) 8px, transparent 8px),
-      linear-gradient(180deg, var(--app-sky-pixel-y) 8px, transparent 8px);
-    background-size: 34px 34px;
-    mask-image: linear-gradient(180deg, #000 0, transparent 100%);
-  }
-
-  .pixel-frame {
-    box-shadow:
-      0 4px 0 var(--app-shadow-line),
-      0 13px 28px var(--app-shadow-glow);
-  }
-
   .pixel-mascot {
     image-rendering: pixelated;
-    filter: drop-shadow(0 6px 0 rgba(95, 63, 35, 0.18));
   }
 
-  .shadow-cozy {
-    box-shadow:
-      0 4px 0 var(--app-shadow-line),
-      0 14px 30px var(--app-shadow-glow);
+  .shadow-cozy,
+  .shadow-cute,
+  .shadow-soft {
+    box-shadow: var(--app-shadow);
   }
 
-  .shadow-cute {
-    box-shadow:
-      0 4px 0 var(--app-shadow-line),
-      0 12px 26px var(--app-shadow-glow);
-  }
-
-  .shadow-soft,
   .shadow-tile {
-    box-shadow: 0 3px 0 rgba(139, 97, 59, 0.24);
+    box-shadow: 0 1px 2px rgba(120, 82, 40, 0.06);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 
   .safe-bottom {
@@ -225,37 +333,46 @@ html.dark body {
   }
 
   .cozy-input {
-    min-height: 3.5rem;
+    min-height: 3.25rem;
     width: 100%;
-    border-radius: 1rem;
-    border: 2px solid var(--app-input-border);
+    border-radius: 0.875rem;
+    border: 1px solid var(--app-input-border);
     background: var(--app-input-bg);
-    padding: 0.8rem 1rem;
+    padding: 0.75rem 1rem;
     color: var(--app-foreground);
     font-size: 1rem;
-    font-weight: 900;
+    font-weight: 600;
     outline: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
   }
 
   .cozy-input:focus {
     border-color: var(--app-input-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-input-focus) 20%, transparent);
   }
 }
 
-html.dark .pixel-frame {
-  background-color: var(--card);
-  color: var(--card-foreground);
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
-html.dark nav {
-  border-color: #344858;
-  background: rgba(31, 40, 51, 0.96);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.7;
 }
 
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #a99b88;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @keyframes wiggle {
@@ -303,4 +420,176 @@ html.dark textarea::placeholder {
 
 .animate-grow-pop {
   animation: grow-pop 0.42s ease-out;
+}
+
+/* Onboarding e perfil: fundo de oceano, vidro e entradas animadas. */
+.bg-ocean {
+  background: linear-gradient(180deg, #06123a 0%, #0e2a86 48%, #1f56d6 100%);
+}
+
+.bg-ocean-tide {
+  background-size: 100% 170%;
+  animation: tide 9s ease-in-out infinite alternate;
+}
+
+@keyframes tide {
+  to {
+    background-position: 0 100%;
+  }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.bg-cta {
+  background: linear-gradient(135deg, var(--primary), var(--primary-glow));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+
+.ocean-ray {
+  position: absolute;
+  top: -60px;
+  height: 560px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0));
+  transform-origin: top center;
+  animation: ocean-ray 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ocean-ray {
+  from {
+    transform: rotate(16deg);
+    opacity: 0.45;
+  }
+  to {
+    transform: rotate(26deg);
+    opacity: 1;
+  }
+}
+
+.ocean-mote {
+  position: absolute;
+  top: 100%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  animation: ocean-mote linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ocean-mote {
+  to {
+    transform: translateY(-110vh);
+  }
+}
+
+.ocean-stream {
+  position: absolute;
+  left: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  animation: ocean-stream linear infinite;
+}
+
+@keyframes ocean-stream {
+  to {
+    transform: translateX(-140vw);
+  }
+}
+
+.ocean-glow {
+  background: radial-gradient(circle, rgba(126, 184, 255, 0.55) 0%, rgba(126, 184, 255, 0) 66%);
+}
+
+.animate-enter {
+  animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Chegada à home depois do onboarding: cada cartão sobe com um pequeno atraso. */
+.arrive > * {
+  animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.arrive > *:nth-child(2) {
+  animation-delay: 80ms;
+}
+.arrive > *:nth-child(3) {
+  animation-delay: 160ms;
+}
+.arrive > *:nth-child(4) {
+  animation-delay: 240ms;
+}
+.arrive > *:nth-child(n + 5) {
+  animation-delay: 320ms;
+}
+
+.animate-sheet {
+  animation: sheet 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-swim {
+  animation: swim 3.2s ease-in-out infinite;
+}
+
+@keyframes swim {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+}
+
+.animate-tail {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: tail 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes tail {
+  from {
+    transform: scaleY(1) rotate(-14deg);
+  }
+  to {
+    transform: scaleY(0.82) rotate(14deg);
+  }
+}
+
+.animate-pop {
+  animation: pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }

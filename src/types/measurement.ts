@@ -24,14 +24,26 @@ export type Measurement = {
   rewardGranted: boolean;
   createdAt: string;
   updatedAt?: string;
+  /** Perfil de cuidado (criança ou adulto). Medições antigas não têm: são do primeiro perfil. */
+  profileId?: string;
+  /** Nome de quem registrou (o responsável), mostrado no perfil de criança. */
+  recordedBy?: string;
 };
 
 export type MeasurementInput = Omit<
   Measurement,
-  "id" | "createdAt" | "updatedAt" | "glucose" | "rewardGranted"
+  "id" | "createdAt" | "updatedAt" | "glucose" | "rewardGranted" | "profileId" | "recordedBy"
 > & {
   glucose?: number;
 };
+
+// Faixa que glicosímetros leem (abaixo é LO, acima é HI). O banco aplica o mesmo limite.
+export const GLUCOSE_MIN = 20;
+export const GLUCOSE_MAX = 600;
+
+export function isValidGlucose(value: number) {
+  return Number.isInteger(value) && value >= GLUCOSE_MIN && value <= GLUCOSE_MAX;
+}
 
 export const TARGET_MIN = 70;
 export const TARGET_MAX = 180;
