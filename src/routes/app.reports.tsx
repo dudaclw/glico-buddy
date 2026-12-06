@@ -346,26 +346,6 @@ function ScatterCard({
         })}
       </svg>
 
-      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="10" height="10" aria-hidden>
-            <circle cx="5" cy="5" r="5" fill={DOT} />
-          </svg>
-          Na meta
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="12" height="10" aria-hidden>
-            <path d="M6 0l6 10H0z" fill={HIGH} />
-          </svg>
-          Acima
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg width="12" height="10" aria-hidden>
-            <path d="M6 10l6-10H0z" fill={LOW} />
-          </svg>
-          Abaixo
-        </span>
-      </div>
       <p className="mt-2 min-h-5 px-1 text-sm text-muted-foreground" aria-live="polite">
         {selected ? (
           <>
