@@ -21,7 +21,18 @@ import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { ofSubject, pronounOf, withArticle } from "@/services/careMessages";
+import { progressFarmPlantsAfterGlucoseRecord } from "@/services/farm";
 import { localDateKey } from "@/services/healthRecord";
+import { requestSurfaceTransition } from "@/services/surface";
+import {
+  GLUCOSE_MAX,
+  GLUCOSE_MIN,
+  isValidGlucose,
+  periods,
+  suggestPeriodForHour,
+  type PeriodId,
+} from "@/types/measurement";
+import { formatDateKey } from "@/utils/measurementCalculations";
 import {
   addCareProfile,
   areValidTargets,
@@ -46,7 +57,7 @@ export const Route = createFileRoute("/onboarding")({
   component: Onboarding,
 });
 
-type Step = "welcome" | "who" | "child" | "parental" | "data";
+type Step = "welcome" | "who" | "child" | "parental" | "data" | "first";
 
 const ARTICLE_OPTIONS: Array<{ id: Article | "none"; label: string }> = [
   { id: "a", label: "Ela" },
@@ -64,12 +75,16 @@ type Draft = {
 };
 
 function Onboarding() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { novo } = Route.useSearch();
   const adding = novo === 1;
   const { profile, setProfile } = useProfile();
-  const { measurements } = useMeasurements();
+  const { measurements, createMeasurement } = useMeasurements();
+  // Primeiro registro: o período vem sugerido pela hora do celular (só no cliente).
+  const [firstGlucose, setFirstGlucose] = useState("");
+  const [firstPeriod, setFirstPeriod] = useState<PeriodId | "">("");
+  useEffect(() => setFirstPeriod(suggestPeriodForHour(new Date().getHours())), []);
   // Quem já registrava antes desta tela só precisa dar os consentimentos.
   const returning = !adding && measurements.length > 0;
   const [draft, setDraft] = useState<Draft>({
@@ -84,11 +99,6 @@ function Onboarding() {
   const [targetMin, setTargetMin] = useState(String(DEFAULT_PROFILE.targetMin));
   const [targetMax, setTargetMax] = useState(String(DEFAULT_PROFILE.targetMax));
   const targetsValid = areValidTargets(Number(targetMin), Number(targetMax));
-
-  const mustLogin = authEnabled && !loading && !user;
-  useEffect(() => {
-    if (mustLogin) void navigate({ to: "/login", replace: true });
-  }, [mustLogin, navigate]);
 
   // O perfil só chega do aparelho depois da hidratação (no SSR está vazio): o rascunho e o
   // passo inicial são ajustados aqui. Ao adicionar um irmão, o rascunho começa vazio.
@@ -127,7 +137,7 @@ function Onboarding() {
     if (returning) setStep(needsParental ? "parental" : "data");
   }, [returning, needsParental]);
 
-  if (authEnabled && (loading || !user)) {
+  if (authEnabled && loading) {
     return (
       <div className="grid min-h-screen place-items-center bg-ocean">
         <PixelMascot className="text-white" />
@@ -145,6 +155,7 @@ function Onboarding() {
           ...(forOther ? (["child"] as const) : []),
           ...(needsParental ? (["parental"] as const) : []),
           "data",
+          "first",
         ];
   const index = Math.max(0, flow.indexOf(step));
   const next = () => {
@@ -171,6 +182,12 @@ function Onboarding() {
         }
       : {};
 
+  // Leva à home com a transição "subir à superfície".
+  function goHome() {
+    requestSurfaceTransition();
+    void navigate({ to: "/app", replace: true });
+  }
+
   function finish() {
     const now = new Date().toISOString();
     if (adding) {
@@ -190,6 +207,12 @@ function Onboarding() {
       void navigate({ to: "/app", replace: true });
       return;
     }
+    saveOnboarding(now);
+    goHome();
+  }
+
+  // Grava a entrada (perfil e consentimentos). O primeiro registro vem depois.
+  function saveOnboarding(now = new Date().toISOString()) {
     setProfile({
       ...profile,
       careFor: draft.careFor,
@@ -207,7 +230,13 @@ function Onboarding() {
       consentAt: now,
       onboardedAt: profile.onboardedAt ?? now,
     });
-    void navigate({ to: "/app", replace: true });
+  }
+
+  function acceptData() {
+    if (flow[index + 1] === "first") {
+      saveOnboarding();
+      setStep("first");
+    } else finish();
   }
 
   const canBack = index > 0 || adding;
@@ -426,10 +455,10 @@ function Onboarding() {
                 Começar
                 <ArrowRight className="h-5 w-5" strokeWidth={2.6} />
               </button>
-              {authEnabled ? (
+              {authEnabled && !user ? (
                 <button
                   type="button"
-                  onClick={() => void signOut()}
+                  onClick={() => void navigate({ to: "/login" })}
                   className="animate-enter flex min-h-11 items-center justify-center text-[15px] font-bold text-white"
                   style={{ animationDelay: "0.5s" }}
                 >
@@ -499,8 +528,6 @@ function Onboarding() {
                         className={input}
                       />
                     </label>
-                    {birthField("Sua data de nascimento")}
-                    {typeChoice}
                     {targetCard}
                   </>
                 ) : null}
@@ -755,7 +782,7 @@ function Onboarding() {
                 <button
                   type="button"
                   disabled={!consent}
-                  onClick={finish}
+                  onClick={acceptData}
                   className={cn(
                     "h-14 rounded-[18px] text-[17px] font-bold transition",
                     consent
@@ -765,6 +792,93 @@ function Onboarding() {
                 >
                   {consent ? "Aceitar e continuar" : "Marque a declaração para continuar"}
                 </button>
+              </div>
+            </Sheet>
+          </div>
+        )}
+        {step === "first" && (
+          <div key="first" className="flex flex-1 flex-col">
+            {header(
+              <>
+                Primeiro
+                <br />
+                registro
+              </>,
+              forOther
+                ? `Qual foi a última glicemia ${ofSubject(subject)}?`
+                : "Qual foi a sua última glicemia?",
+            )}
+            <Sheet>
+              <div className="flex flex-1 flex-col gap-5 px-5 pb-7 pt-[26px]">
+                <label className="animate-enter flex flex-col gap-2">
+                  <span className="text-sm font-bold">Glicemia (mg/dL)</span>
+                  <input
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={firstGlucose}
+                    onChange={(event) =>
+                      setFirstGlucose(event.target.value.replace(/\D/g, "").slice(0, 3))
+                    }
+                    placeholder="000"
+                    aria-describedby="first-hint"
+                    className={cn(input, "h-20 text-5xl font-extrabold tabular")}
+                  />
+                  <span id="first-hint" className="text-[13px] text-muted-foreground">
+                    {firstGlucose && !isValidGlucose(Number(firstGlucose))
+                      ? `Use um valor entre ${GLUCOSE_MIN} e ${GLUCOSE_MAX} mg/dL.`
+                      : "O valor que aparece no glicosímetro."}
+                  </span>
+                </label>
+                <fieldset className="animate-enter flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-bold">
+                    Período do dia{" "}
+                    <span className="font-medium text-muted-foreground">· sugerido pela hora</span>
+                  </legend>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                    {periods.map((period) => (
+                      <button
+                        key={period.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={firstPeriod === period.id}
+                        onClick={() => setFirstPeriod(period.id)}
+                        className={cn(chip(firstPeriod === period.id), "min-h-11 text-[13px]")}
+                      >
+                        {period.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="mt-auto flex flex-col gap-2">
+                  <button
+                    type="button"
+                    disabled={!isValidGlucose(Number(firstGlucose)) || !firstPeriod}
+                    onClick={() => {
+                      if (!firstPeriod) return;
+                      const now = new Date();
+                      const result = createMeasurement({
+                        date: formatDateKey(now),
+                        time: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+                        period: firstPeriod,
+                        glucoseValue: Number(firstGlucose),
+                        insulinUnits: 0,
+                        notes: "",
+                      });
+                      if (result.counted) progressFarmPlantsAfterGlucoseRecord();
+                      goHome();
+                    }}
+                    className="bg-cta h-[58px] rounded-[18px] text-[17px] font-bold text-white transition active:scale-[0.97] disabled:opacity-50"
+                  >
+                    Registrar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goHome}
+                    className="flex min-h-12 items-center justify-center text-[15px] font-bold text-muted-foreground"
+                  >
+                    Registrar depois
+                  </button>
+                </div>
               </div>
             </Sheet>
           </div>

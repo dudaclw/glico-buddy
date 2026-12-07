@@ -15,6 +15,7 @@ import { hasHealthData } from "@/services/healthRecord";
 import {
   fetchAllPages,
   idsToDelete,
+  mergeOnSignIn,
   parseSyncedIds,
   serializeSyncedIds,
 } from "@/services/syncMeasurements";
@@ -35,6 +36,8 @@ import {
   type CareProfile,
 } from "@/services/profile";
 import {
+  addCareDrops,
+  getUserRewards,
   REWARDED_SLOTS_STORAGE_KEY,
   REWARDS_CHANGED_EVENT,
   REWARDS_STORAGE_KEY,
@@ -152,15 +155,6 @@ function fromRow(row: MeasurementRow): Measurement {
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? undefined,
   };
-}
-
-function sameReading(a: Measurement, b: Measurement) {
-  return (
-    a.date === b.date &&
-    (a.time || "") === (b.time || "") &&
-    a.period === b.period &&
-    a.glucoseValue === b.glucoseValue
-  );
 }
 
 // ---- envio ----
@@ -370,7 +364,6 @@ async function pull(userId: string, mergeLocal: boolean) {
   // perfil aberto na nuvem, para não ficarem apontando para um perfil que nunca sobe.
   const remoteActiveId =
     remoteCare.find((p) => p.id === profileResult.data?.active_profile_id)?.id ?? remoteCare[0]?.id;
-  const remoteIds = new Set(remoteCare.map((p) => p.id));
 
   const remoteMeasurements = measurementRows.map(fromRow);
   const remoteGame = gameResult.data?.state as Record<string, unknown> | undefined;
@@ -379,21 +372,29 @@ async function pull(userId: string, mergeLocal: boolean) {
   const remoteProfileUsed = Boolean(remoteProfile?.farm_name || remoteProfile?.consent_at);
 
   let measurements = remoteMeasurements;
+  let careProfiles = remoteCare;
+  let localAtpToAdd = 0;
+  let localActiveId = localCare.activeId;
   if (mergeLocal) {
-    // Dados feitos antes do login neste aparelho: junta com a nuvem sem duplicar.
-    const extras = getMeasurements()
-      .filter(
-        (item) =>
-          !remoteMeasurements.some((remote) => remote.id === item.id || sameReading(remote, item)),
-      )
-      .map((item) => (UUID_RE.test(item.id) ? item : { ...item, id: crypto.randomUUID() }))
-      .map((item) =>
-        remoteCare.length > 0 && !remoteIds.has(item.profileId ?? localCare.profiles[0]?.id ?? "")
-          ? { ...item, profileId: remoteActiveId }
-          : item,
-      );
-    measurements = [...remoteMeasurements, ...extras];
-    if (extras.length) dirty.add("measurements");
+    // Entrar numa conta neste aparelho: junta o que foi feito sem conta com a nuvem, sem
+    // apagar nem duplicar (mergeOnSignIn, testado em scripts/check-merge.ts).
+    const merged = mergeOnSignIn({
+      remoteMeasurements,
+      localMeasurements: getMeasurements(),
+      remoteProfiles: remoteCare,
+      localProfiles: localCare.profiles,
+      isValidId: (id) => UUID_RE.test(id),
+      newId: () => crypto.randomUUID(),
+    });
+    measurements = merged.measurements;
+    careProfiles = merged.profiles;
+    localActiveId = localActiveId
+      ? (merged.profileMap.get(localActiveId) ?? localActiveId)
+      : undefined;
+    if (merged.addedMeasurements) dirty.add("measurements");
+    if (merged.addedProfiles.length) dirty.add("profile");
+    // ATP ganho no aparelho antes de entrar soma ao da conta.
+    localAtpToAdd = remoteGame && Object.keys(remoteGame).length > 0 ? getUserRewards().atp : 0;
   }
   localStorage.setItem(MEASUREMENTS_KEY, JSON.stringify(measurements));
   localStorage.setItem(
@@ -402,10 +403,10 @@ async function pull(userId: string, mergeLocal: boolean) {
   );
 
   if (remoteCare.length > 0) {
-    const keepLocalActive = remoteIds.has(localCare.activeId ?? "");
+    const ids = new Set(careProfiles.map((p) => p.id));
     replaceCareProfilesState({
-      activeId: keepLocalActive ? localCare.activeId : remoteActiveId,
-      profiles: remoteCare,
+      activeId: localActiveId && ids.has(localActiveId) ? localActiveId : remoteActiveId,
+      profiles: careProfiles,
     });
   } else if (localCare.profiles.length > 0) {
     dirty.add("profile");
@@ -439,6 +440,10 @@ async function pull(userId: string, mergeLocal: boolean) {
     for (const key of GAME_KEYS) {
       if (key in remoteGame) localStorage.setItem(key, JSON.stringify(remoteGame[key]));
       else localStorage.removeItem(key);
+    }
+    if (localAtpToAdd > 0) {
+      addCareDrops(localAtpToAdd);
+      dirty.add("game");
     }
   } else if (mergeLocal) {
     dirty.add("game");

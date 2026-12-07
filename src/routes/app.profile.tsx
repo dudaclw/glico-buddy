@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, ChevronRight, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState, type ReactNode } from "react";
+import { LocalOnlyNotice } from "@/components/AccountNotice";
 import { Choice, Field } from "@/components/formBits";
 import {
   Dialog,
@@ -150,6 +151,8 @@ function Profile() {
       </header>
 
       <div className="relative -mt-9 flex flex-col gap-3 rounded-t-[32px] bg-background px-5 pb-6 pt-6">
+        <LocalOnlyNotice />
+
         <HealthRecordSummary />
 
         <GroupLabel>Meta de glicemia</GroupLabel>

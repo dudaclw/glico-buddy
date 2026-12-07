@@ -172,17 +172,22 @@ export function localDateKey(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
+/** O convite da ficha só aparece depois deste número de dias com registro. */
+export const HEALTH_PROMPT_MIN_DAYS = 3;
+
 export function shouldShowHealthPrompt(args: {
   onboardedAt?: string;
   record: HealthRecord;
   prompt: HealthPrompt;
   today: string;
+  /** Dias diferentes com pelo menos um registro. */
+  daysWithRecords: number;
 }): "fullscreen" | "card" | "none" {
-  const { onboardedAt, record, prompt, today } = args;
+  const { onboardedAt, record, prompt, today, daysWithRecords } = args;
   if (!onboardedAt || Number.isNaN(Date.parse(onboardedAt))) return "none";
   if (isHealthRecordComplete(record)) return "none";
-  // Só a partir do dia seguinte ao da entrada, pela data local.
-  if (localDateKey(new Date(onboardedAt)) >= today) return "none";
+  // Só depois que o hábito pegou: 3 dias com registro (spec de onboarding e ativação).
+  if (daysWithRecords < HEALTH_PROMPT_MIN_DAYS) return "none";
   if (prompt.dismissals >= PROMPT_MAX_DISMISSALS || prompt.lastShown === today) return "card";
   return "fullscreen";
 }

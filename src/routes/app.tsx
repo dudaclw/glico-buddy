@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tansta
 import { useEffect } from "react";
 import { Sprout } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { SurfaceTransition } from "@/components/SurfaceTransition";
 import { PixelMascot } from "@/components/cozy";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
@@ -22,10 +23,10 @@ function AppLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const mustLogin = authEnabled && !loading && !user;
-  // Só decide depois de baixar o perfil da conta; num aparelho novo o perfil local
+  // A conta é opcional: sem sessão, o app usa só os dados do aparelho.
+  // Com conta, só decide depois de baixar o perfil; num aparelho novo o perfil local
   // ainda está vazio e mandaria quem já fez a entrada para ela de novo.
-  const profileReady = !authEnabled || (user ? hasPulledFor(user.id) : false);
+  const profileReady = !authEnabled || (!loading && (!user || hasPulledFor(user.id)));
   // Criança de até 12 anos sem o consentimento parental desta versão (LGPD art. 14).
   const needsParentalConsent =
     isCaregiverView(profile) &&
@@ -37,12 +38,11 @@ function AppLayout() {
   // Redireciona uma vez só. <Navigate> dispara de novo a cada render e entra em laço,
   // porque useLocation re-renderiza este layout durante a navegação.
   useEffect(() => {
-    if (mustLogin) void navigate({ to: "/login", replace: true });
-    else if (mustOnboard) void navigate({ to: "/onboarding", replace: true });
-  }, [mustLogin, mustOnboard, navigate]);
+    if (mustOnboard) void navigate({ to: "/onboarding", replace: true });
+  }, [mustOnboard, navigate]);
 
   // A sessão fica no aparelho, então a checagem é no cliente (no SSR, loading é true).
-  if (authEnabled && (loading || !user)) {
+  if (authEnabled && loading) {
     return (
       <div className="grid min-h-screen place-content-center justify-items-center gap-3 bg-farm">
         <PixelMascot className="h-14 animate-bounce-soft" />
@@ -68,6 +68,7 @@ function AppLayout() {
         <Outlet />
       </main>
       <BottomNav />
+      <SurfaceTransition />
     </div>
   );
 }

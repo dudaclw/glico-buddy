@@ -1,11 +1,17 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { CozyCard } from "@/components/cozy";
 import { NiveloLogo } from "@/components/NiveloMark";
 import { supabase } from "@/integrations/supabase/client";
+import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
 
+type Search = { modo?: "criar" };
+
 export const Route = createFileRoute("/login")({
+  // ?modo=criar abre direto no cadastro (cartões "Criar conta" do app).
+  validateSearch: (search: Record<string, unknown>): Search =>
+    search.modo === "criar" ? { modo: "criar" } : {},
   beforeLoad: () => {
     if (!authEnabled) throw redirect({ to: "/app" });
   },
@@ -29,7 +35,12 @@ function translateError(message: string) {
 
 function Login() {
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<Mode>("signin");
+  const { modo } = Route.useSearch();
+  const { profile } = useProfile();
+  // O consentimento dado no onboarding vale para a conta: não pede de novo.
+  const [consentGiven, setConsentGiven] = useState(false);
+  useEffect(() => setConsentGiven(Boolean(profile.consentAt)), [profile.consentAt]);
+  const [mode, setMode] = useState<Mode>(modo === "criar" ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
@@ -47,7 +58,7 @@ function Login() {
     event.preventDefault();
     setError("");
     setInfo("");
-    if (mode === "signup" && !consent) {
+    if (mode === "signup" && !consent && !consentGiven) {
       setError("Para criar a conta, aceite o tratamento dos seus dados de saúde.");
       return;
     }
@@ -63,7 +74,7 @@ function Login() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/app`,
-            data: { health_data_consent_at: new Date().toISOString() },
+            data: { health_data_consent_at: profile.consentAt ?? new Date().toISOString() },
           },
         });
         if (signUpError) setError(translateError(signUpError.message));
@@ -115,7 +126,14 @@ function Login() {
               />
             </label>
 
-            {mode === "signup" && (
+            {mode === "signup" && consentGiven && (
+              <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground">
+                Você já autorizou o uso dos dados de saúde no início. Os registros deste celular vão
+                para a sua conta.
+              </p>
+            )}
+
+            {mode === "signup" && !consentGiven && (
               <label className="flex items-start gap-2 text-xs font-bold text-muted-foreground">
                 <input
                   type="checkbox"
@@ -155,6 +173,13 @@ function Login() {
         >
           {mode === "signin" ? "Ainda não tenho conta" : "Já tenho conta"}
         </button>
+
+        <Link
+          to="/app"
+          className="flex min-h-11 items-center justify-center text-sm font-bold text-muted-foreground"
+        >
+          Continuar sem conta
+        </Link>
       </main>
     </div>
   );

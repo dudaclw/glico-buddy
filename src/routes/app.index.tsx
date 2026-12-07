@@ -14,6 +14,13 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CozyCard } from "@/components/cozy";
+import { CreateAccountCard, LocalOnlyNotice } from "@/components/AccountNotice";
+import {
+  daysWithRecords,
+  ExampleWeekCard,
+  FIRST_WEEK_DAYS,
+  FirstSteps,
+} from "@/components/FirstWeek";
 import { HealthPrompt } from "@/components/HealthPrompt";
 import { NiveloMark } from "@/components/NiveloMark";
 import {
@@ -205,6 +212,14 @@ function Dashboard() {
         <Plus className="h-[22px] w-[22px]" strokeWidth={2.6} />
         {subject ? `Registrar glicemia ${ofSubject(subject)}` : "Registrar glicemia"}
       </Link>
+
+      {daysWithRecords(measurements) < FIRST_WEEK_DAYS && <ExampleWeekCard />}
+
+      <FirstSteps measurements={measurements} plantedSeed={farm.plants.length > 0} />
+
+      <CreateAccountCard />
+
+      <LocalOnlyNotice />
 
       <TodayCard measurements={measurements} showNext={profile.reminders} subject={subject} />
 

@@ -39,36 +39,54 @@ assert.equal(n({ conditionsNote: "   " }).conditionsNote, undefined);
 assert.equal(isHealthRecordComplete({ seenBlocks: [...HEALTH_BLOCKS] }), true);
 assert.equal(isHealthRecordComplete({ seenBlocks: HEALTH_BLOCKS.slice(0, 4) }), false);
 
-// Convite
+// Convite: só depois de 3 dias com registro (antes era a partir do 2º dia de uso).
 const empty = { seenBlocks: [] };
 const fresh = { dismissals: 0 };
-assert.equal(shouldShowHealthPrompt({ record: empty, prompt: fresh, today: "2026-12-02" }), "none");
+const onboarded = new Date(2026, 11, 1, 9).toISOString();
+const base = { onboardedAt: onboarded, record: empty, prompt: fresh, today: "2026-12-10" };
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: new Date(2026, 11, 2, 8).toISOString(), record: empty, prompt: fresh, today: "2026-12-02" }),
+  shouldShowHealthPrompt({ ...base, onboardedAt: undefined, daysWithRecords: 5 }),
   "none",
 );
-const lateNight = new Date(2026, 11, 1, 23, 50).toISOString();
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-01" }), "none");
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: fresh, today: "2026-12-02" }), "fullscreen");
+assert.equal(shouldShowHealthPrompt({ ...base, daysWithRecords: 0 }), "none");
+assert.equal(shouldShowHealthPrompt({ ...base, daysWithRecords: 2 }), "none");
+assert.equal(shouldShowHealthPrompt({ ...base, daysWithRecords: 3 }), "fullscreen");
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: lateNight, record: { seenBlocks: [...HEALTH_BLOCKS] }, prompt: fresh, today: "2026-12-02" }),
+  shouldShowHealthPrompt({
+    ...base,
+    record: { seenBlocks: [...HEALTH_BLOCKS] },
+    daysWithRecords: 3,
+  }),
   "none",
 );
 assert.equal(
-  shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: { dismissals: 0, lastShown: "2026-12-02" }, today: "2026-12-02" }),
+  shouldShowHealthPrompt({
+    ...base,
+    prompt: { dismissals: 0, lastShown: "2026-12-10" },
+    daysWithRecords: 3,
+  }),
   "card",
 );
-assert.equal(shouldShowHealthPrompt({ onboardedAt: lateNight, record: empty, prompt: { dismissals: 3 }, today: "2026-12-05" }), "card");
+assert.equal(
+  shouldShowHealthPrompt({ ...base, prompt: { dismissals: 3 }, daysWithRecords: 9 }),
+  "card",
+);
 
 assert.equal(localDateKey(new Date(2026, 11, 1, 23, 50)), "2026-12-01");
 
 // PDF
 assert.deepEqual(healthRecordPdfLines({ seenBlocks: [] }), []);
-assert.ok(healthRecordPdfLines({ hba1c: 7.2, hba1cMonth: "2026-10", seenBlocks: [] }).includes("HbA1c: 7,2% (10/2026)"));
+assert.ok(
+  healthRecordPdfLines({ hba1c: 7.2, hba1cMonth: "2026-10", seenBlocks: [] }).includes(
+    "HbA1c: 7,2% (10/2026)",
+  ),
+);
 const bmi = healthRecordPdfLines({ weightKg: 80, heightCm: 170, seenBlocks: [] });
 assert.ok(bmi.includes("IMC: 27,7"), bmi.join(" | "));
 assert.ok(
-  healthRecordPdfLines({ conditions: ["hipertensao", "rins"], seenBlocks: [] }).some((line) => line.includes("Hipertensão")),
+  healthRecordPdfLines({ conditions: ["hipertensao", "rins"], seenBlocks: [] }).some((line) =>
+    line.includes("Hipertensão"),
+  ),
 );
 
 console.log("health record ok");

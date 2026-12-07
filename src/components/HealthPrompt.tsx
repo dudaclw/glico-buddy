@@ -5,9 +5,10 @@ import { CozyCard, PixelMascot } from "@/components/cozy";
 import { GhostButton, PrimaryButton } from "@/components/formBits";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useProfile } from "@/hooks/useProfile";
+import { getDaysWithRecords } from "@/services/farm";
 import { localDateKey, shouldShowHealthPrompt } from "@/services/healthRecord";
 
-// Convite para a ficha de saúde a partir do 2º dia de uso.
+// Convite para a ficha de saúde a partir de 3 dias com registro.
 export function HealthPrompt() {
   const { profile, setProfile } = useProfile();
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export function HealthPrompt() {
             record: profile.healthRecord,
             prompt: profile.healthPrompt,
             today,
+            daysWithRecords: getDaysWithRecords(),
           }),
     );
   }, [today, profile.onboardedAt, profile.healthRecord, profile.healthPrompt]);

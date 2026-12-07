@@ -571,3 +571,30 @@ textarea::placeholder {
     transform: scale(1);
   }
 }
+
+/* "Subir à superfície" (fim do onboarding): o oceano sobe e revela a home. */
+.animate-surface {
+  animation: surface-rise 0.9s cubic-bezier(0.6, 0, 0.3, 1) 0.15s both;
+}
+
+@keyframes surface-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* Com "reduzir movimento", nada se desloca: o oceano só some. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-surface {
+    animation-name: surface-fade;
+  }
+}
+
+@keyframes surface-fade {
+  to {
+    opacity: 0;
+  }
+}

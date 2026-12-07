@@ -44,3 +44,85 @@ export function idsToDelete(synced: Iterable<string>, local: Iterable<string>) {
   const localIds = new Set(local);
   return [...new Set(synced)].filter((id) => !localIds.has(id));
 }
+
+// ---- entrar numa conta que já tem dados ----
+
+type MergeMeasurement = {
+  id: string;
+  date: string;
+  time?: string;
+  period: string;
+  glucoseValue: number;
+  profileId?: string;
+};
+type MergeProfile = { id: string; kind: string; name: string };
+
+function sameReading(a: MergeMeasurement, b: MergeMeasurement) {
+  return (
+    a.date === b.date &&
+    (a.time || "") === (b.time || "") &&
+    a.period === b.period &&
+    a.glucoseValue === b.glucoseValue
+  );
+}
+
+const sameName = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase("pt-BR") === b.trim().toLocaleLowerCase("pt-BR");
+
+/**
+ * Junta o que está no aparelho com o que já está na conta, sem apagar nem duplicar
+ * (spec 2026-12-04-onboarding-ativacao-design.md):
+ * - um perfil local com o mesmo tipo e nome de um da nuvem vira o da nuvem (adulto: basta o
+ *   tipo); os outros perfis locais são mantidos;
+ * - medições: as da nuvem + as do aparelho que não existem lá (mesmo id ou mesma leitura).
+ */
+export function mergeOnSignIn<M extends MergeMeasurement, P extends MergeProfile>(args: {
+  remoteMeasurements: M[];
+  localMeasurements: M[];
+  remoteProfiles: P[];
+  localProfiles: P[];
+  /** Ids que o banco aceita (UUID); os outros ganham um novo. */
+  isValidId: (id: string) => boolean;
+  newId: () => string;
+}) {
+  const { remoteMeasurements, localMeasurements, remoteProfiles, localProfiles } = args;
+  const profileMap = new Map<string, string>();
+  const keptLocalProfiles: P[] = [];
+
+  for (const local of localProfiles) {
+    const match = remoteProfiles.find(
+      (remote) =>
+        remote.id === local.id ||
+        (remote.kind === local.kind &&
+          (local.kind === "self" || sameName(remote.name, local.name))),
+    );
+    if (match) profileMap.set(local.id, match.id);
+    else keptLocalProfiles.push(local);
+  }
+
+  const defaultLocalProfile = localProfiles[0]?.id;
+  // Medições antigas da nuvem, sem perfil, são do primeiro perfil da conta.
+  const defaultRemoteProfile = remoteProfiles[0]?.id;
+  const added: M[] = [];
+  for (const item of localMeasurements) {
+    const localProfile = item.profileId ?? defaultLocalProfile;
+    const profileId = localProfile ? (profileMap.get(localProfile) ?? localProfile) : undefined;
+    const candidate = { ...item, profileId } as M;
+    const duplicate = [...remoteMeasurements, ...added].some(
+      (other) =>
+        other.id === item.id ||
+        (sameReading(other, candidate) &&
+          (other.profileId ?? defaultRemoteProfile ?? profileId) === profileId),
+    );
+    if (duplicate) continue;
+    added.push(args.isValidId(item.id) ? candidate : ({ ...candidate, id: args.newId() } as M));
+  }
+
+  return {
+    measurements: [...remoteMeasurements, ...added],
+    profiles: [...remoteProfiles, ...keptLocalProfiles],
+    addedMeasurements: added.length,
+    addedProfiles: keptLocalProfiles,
+    profileMap,
+  };
+}

@@ -37,6 +37,19 @@ export type MeasurementInput = Omit<
   glucose?: number;
 };
 
+/** Período mais provável para a hora do celular (sugestão do primeiro registro). */
+export function suggestPeriodForHour(hour: number): PeriodId {
+  if (hour < 5) return "madrugada";
+  if (hour < 9) return "jejum";
+  if (hour < 11) return "cafe_manha";
+  if (hour < 13) return "antes_almoco";
+  if (hour < 15) return "depois_almoco";
+  if (hour < 18) return "cafe_tarde";
+  if (hour < 20) return "antes_jantar";
+  if (hour < 22) return "depois_jantar";
+  return "antes_dormir";
+}
+
 // Faixa que glicosímetros leem (abaixo é LO, acima é HI). O banco aplica o mesmo limite.
 export const GLUCOSE_MIN = 20;
 export const GLUCOSE_MAX = 600;
