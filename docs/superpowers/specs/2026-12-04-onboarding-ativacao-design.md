@@ -1,54 +1,34 @@
-# Onboarding e ativação (04/12/2026)
+# Onboarding e ativação — design
 
-Objetivo: a pessoa registra a primeira glicemia em menos de 1 minuto, sem conta, e o app pede a
-conta só depois que ela já viu valor. Nada do que foi registrado se perde ao criar ou entrar
-numa conta.
+Substitui a parte de entrada de `2026-12-01-onboarding-anamnese-design.md`. A ficha de saúde continua como lá, mas o convite muda de momento.
 
-## Conta opcional
+## Por quê
+O onboarding é medido pela ativação, não pela conclusão do fluxo. Antes eram 8 a 9 passos e uma ida ao e-mail antes do primeiro registro: login obrigatório, conta, confirmação de e-mail, 4 telas e uma home vazia.
 
-- O app funciona sem conta: os dados ficam no `localStorage`, como no modo local.
-- Com o Supabase configurado e sem sessão, o app mostra:
-  - o aviso "Seus registros estão só neste celular" na home e no Perfil, com "Criar conta";
-  - o cartão "Crie sua conta" no 3º registro. Se a pessoa fechar, ele volta no 7º registro.
-    Fechado de novo, some (o aviso continua).
-- Criar conta reaproveita o consentimento do onboarding (`consentAt`): a tela de cadastro não
-  pede de novo e diz que o aceite já foi dado. Sem `consentAt` (raro), o aceite continua pedido.
-- "Já tenho conta" na primeira tela do onboarding leva ao login.
+## Ativação (definição inicial, confirmar no beta)
+- **Adulto:** registros em 3 dias diferentes nos primeiros 7.
+- **Cuidador:** o mesmo, mais um segundo cuidador ativo (quando o convite existir).
+- Quem atinge o marco precisa reter pelo menos 2x mais do que quem não atinge. `src/services/activation.ts` guarda a regra.
 
-## Entrar numa conta que já tem dados
+## Fluxo
+1. **Boas-vindas.** "Já tenho conta" leva ao login.
+2. **Para quem é o NIVELO?** e o mínimo: o nome e a meta (padrão 70–180). O tipo de diabetes e a data de nascimento do adulto saíram da entrada, porque não mudam nada no app. A data de nascimento da criança fica, porque é exigida pela LGPD (art. 14).
+3. **Consentimento parental** (criança até 12 anos) e **consentimento LGPD**. Nada é salvo antes do aceite.
+4. **Primeiro registro**, sem conta, com o período sugerido pela hora. Tem um botão discreto "Registrar depois", para ninguém inventar um número só para passar.
+5. **Subir à superfície:** a mensagem ("Tudo pronto para cuidar da Lia" / "Tudo pronto, Rafael"), o oceano sobe e os cartões da home entram um de cada vez. Com "reduzir movimento" ligado, nada se desloca.
 
-Junta o que está no celular com a nuvem, sem apagar nem duplicar (`mergeOnSignIn`, testado em
-`scripts/check-merge.ts`):
+## A conta vem depois do primeiro valor
+- O app funciona sem conta, com os dados só no aparelho. O login não é mais obrigatório para entrar.
+- A conta é pedida com um motivo concreto: um cartão no 3º registro e, se for fechado, de novo no 7º. Fora isso, fica o aviso "Seus registros estão só neste celular" na home e no Perfil.
+- Ao criar a conta, o consentimento dado no onboarding é reaproveitado e não é pedido de novo.
+- **Entrar numa conta que já tem dados: juntar, nunca apagar.** Os registros do aparelho que não estão na nuvem sobem, e as duplicatas (mesmo id ou mesma leitura do mesmo perfil) viram uma só. Um perfil de criança do aparelho com o mesmo nome de um da nuvem vira o da nuvem; os outros perfis do aparelho são mantidos. O ATP ganho no aparelho antes de entrar soma ao da conta. `mergeOnSignIn` em `syncMeasurements.ts`, com teste em `scripts/check-merge.ts` (e `localExtras` em `scripts/check-sync-measurements.ts`).
 
-- Medições: a nuvem + as do celular que não existem lá (mesmo id, ou mesmo dia, hora, período e
-  valor, contam como a mesma).
-- Perfis de cuidado: um perfil do celular com o mesmo tipo e o mesmo nome de um da nuvem vira o
-  da nuvem, e as medições passam a apontar para ele. Os outros perfis do celular são mantidos.
-- ATP: o que foi ganho no celular antes de entrar soma ao da conta.
+## Home na primeira semana
+- **Gráfico de exemplo**, marcado como "EXEMPLO", até haver 3 dias de registros.
+- **Primeiros passos** (3 itens): registrar, ativar lembretes e um 3º item que depende do perfil. Para o adulto é gerar o primeiro PDF. Para o cuidador é criar a conta, até o convite de outro cuidador existir.
+- O **convite para a ficha de saúde** só aparece depois da ativação (3 dias com registro), e não mais no 2º dia.
 
-## Entrada mais curta
-
-1. Boas-vindas
-2. Para quem é: adulto informa só o nome e a meta; cuidador informa o próprio nome.
-   Saíram o tipo de diabetes e a data de nascimento do adulto (não mudavam nada no app).
-3. Criança (só cuidador): nome, artigo, data de nascimento (exigida pela LGPD), tipo, meta.
-4. Autorização do responsável (só criança com menos de 12 anos)
-5. Seus dados de saúde (consentimento LGPD)
-6. **Primeiro registro**: campo de glicemia, período sugerido pela hora do celular, botões
-   "Registrar" e "Registrar depois".
-
-Ao terminar, a transição **subir à superfície**: o oceano do onboarding sobe e revela a home.
-Com "reduzir movimento" ligado no celular, nada se desloca: o oceano só some.
-
-## Home da primeira semana
-
-- Enquanto houver menos de 3 dias com registro: cartão "Sua semana vai ficar assim", marcado
-  **EXEMPLO**, com uma linha tracejada sobre a faixa da meta.
-- Checklist **Primeiros passos** (some quando tudo estiver feito):
-  1. Fazer o primeiro registro
-  2. Registrar em 3 dias diferentes
-  3. Criar conta para não perder os registros (só sem conta; com conta, já vem marcado)
-
-## Ficha de saúde
-
-O convite só aparece a partir de 3 dias com registro (antes era a partir do 2º dia de uso).
+## Pendências
+- **Login com Apple e Google:** precisa configurar os provedores no Supabase. Se o Google entrar, o da Apple entra junto, por regra da Apple.
+- **Lembretes:** o item "Ativar lembretes" pede a permissão de notificação do navegador, mas o envio (notificação web) ainda não existe (Bloco Z, F2).
+- **Convite de outro cuidador:** ainda não existe; quando existir, substitui "criar conta" no checklist do cuidador.

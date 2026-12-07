@@ -45,19 +45,10 @@ export function idsToDelete(synced: Iterable<string>, local: Iterable<string>) {
   return [...new Set(synced)].filter((id) => !localIds.has(id));
 }
 
-// ---- entrar numa conta que já tem dados ----
+type Reading = { id: string; date: string; time?: string; period: string; glucoseValue: number };
 
-type MergeMeasurement = {
-  id: string;
-  date: string;
-  time?: string;
-  period: string;
-  glucoseValue: number;
-  profileId?: string;
-};
-type MergeProfile = { id: string; kind: string; name: string };
-
-function sameReading(a: MergeMeasurement, b: MergeMeasurement) {
+/** Mesma medição registrada duas vezes (mesmo dia, hora, período e valor). */
+export function sameReading(a: Reading, b: Reading) {
   return (
     a.date === b.date &&
     (a.time || "") === (b.time || "") &&
@@ -65,6 +56,27 @@ function sameReading(a: MergeMeasurement, b: MergeMeasurement) {
     a.glucoseValue === b.glucoseValue
   );
 }
+
+/**
+ * Entrar numa conta que já tem dados: os registros feitos no aparelho antes do login que ainda
+ * não estão na nuvem. Junta, nunca apaga: o resultado é nuvem + estes, e nada da nuvem sai.
+ * Duplicatas (mesmo id ou mesma leitura) viram uma só.
+ */
+export function localExtras<T extends Reading>(remote: T[], local: T[]): T[] {
+  const extras: T[] = [];
+  for (const item of local) {
+    const known = [...remote, ...extras].some(
+      (other) => other.id === item.id || sameReading(other, item),
+    );
+    if (!known) extras.push(item);
+  }
+  return extras;
+}
+
+// ---- entrar numa conta que já tem dados ----
+
+type MergeMeasurement = Reading & { profileId?: string };
+type MergeProfile = { id: string; kind: string; name: string };
 
 const sameName = (a: string, b: string) =>
   a.trim().toLocaleLowerCase("pt-BR") === b.trim().toLocaleLowerCase("pt-BR");
@@ -74,7 +86,9 @@ const sameName = (a: string, b: string) =>
  * (spec 2026-12-04-onboarding-ativacao-design.md):
  * - um perfil local com o mesmo tipo e nome de um da nuvem vira o da nuvem (adulto: basta o
  *   tipo); os outros perfis locais são mantidos;
- * - medições: as da nuvem + as do aparelho que não existem lá (mesmo id ou mesma leitura).
+ * - medições: as da nuvem + as do aparelho que não existem lá (mesmo id ou mesma leitura,
+ *   como em `localExtras`, mas comparando também o perfil);
+ * Teste em scripts/check-merge.ts.
  */
 export function mergeOnSignIn<M extends MergeMeasurement, P extends MergeProfile>(args: {
   remoteMeasurements: M[];

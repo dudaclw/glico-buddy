@@ -56,3 +56,36 @@ await assert.rejects(
 );
 
 console.log("sync measurements ok");
+
+// Entrar numa conta que já tem dados (registros feitos antes do login): juntar, nunca apagar.
+{
+  const { localExtras } = await import("../src/services/syncMeasurements.ts");
+  const m = (id: string, date: string, glucoseValue: number, time = "08:00") => ({
+    id,
+    date,
+    time,
+    period: "jejum",
+    glucoseValue,
+  });
+  const cloud = [m("c1", "2026-10-01", 110), m("c2", "2026-10-02", 95)];
+  const phone = [
+    m("p1", "2026-12-04", 120), // novo: entra
+    m("p2", "2026-10-01", 110), // mesma leitura que c1: não duplica
+    m("c2", "2026-10-02", 95), // mesmo id: não duplica
+    m("p3", "2026-12-04", 120), // repetido no próprio celular: entra uma vez só
+  ];
+  const extras = localExtras(cloud, phone);
+  assert.deepEqual(
+    extras.map((item) => item.id),
+    ["p1"],
+  );
+  // Nada da nuvem some: o resultado é nuvem + extras.
+  const merged = [...cloud, ...extras];
+  assert.ok(cloud.every((item) => merged.includes(item)));
+  // Nuvem vazia (conta nova): tudo do celular sobe, sem duplicatas.
+  assert.deepEqual(
+    localExtras([], phone).map((item) => item.id),
+    ["p1", "p2", "c2"],
+  );
+  console.log("ok: merge ao entrar na conta");
+}

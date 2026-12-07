@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { isHealthRecordComplete } from "@/services/healthRecord";
 import { getPeriodLabel, type Measurement, type PeriodId } from "@/types/measurement";
 import { formatDateKey } from "@/utils/measurementCalculations";
+import { markFirstPdf } from "@/services/milestones";
 
 export const Route = createFileRoute("/app/reports")({
   component: Reports,
@@ -515,7 +516,10 @@ function ConsultCard({
     const sorted = measurements
       .slice()
       .sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`));
-    return buildGlucoseDiaryPdf(sorted, startDate, endDate, profile);
+    const pdf = await buildGlucoseDiaryPdf(sorted, startDate, endDate, profile);
+    // Item "Gerar o primeiro relatório em PDF" dos Primeiros passos.
+    markFirstPdf();
+    return pdf;
   }
 
   function nudgeHealthRecord() {

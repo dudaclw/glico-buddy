@@ -6,7 +6,7 @@ A ideia é transformar o hábito, que muita gente acha cansativo, em algo leve e
 
 > ⚠️ **Aviso:** o Glico Buddy é um diário pessoal e um projeto de estudo. Ele **não é um dispositivo médico**, não dá orientação clínica e não calcula doses de insulina. Decisões sobre tratamento são com a sua equipe de saúde.
 
-Repositório: <https://github.com/dudaclw/glico-buddy>
+**🔗 [glico-buddy.vercel.app](https://glico-buddy.vercel.app)** · Repositório: <https://github.com/dudaclw/glico-buddy>
 
 ---
 

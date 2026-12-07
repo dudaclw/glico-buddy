@@ -39,6 +39,8 @@
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted: var(--hero-muted);
   --color-hero-track: var(--hero-track);
+  --color-ocean-ink: var(--ocean-ink);
+  --color-ocean-muted: var(--ocean-muted);
   --color-mark: var(--mark);
   --color-status-low: var(--status-low);
   --color-status-low-strong: var(--status-low-strong);
@@ -91,6 +93,9 @@
   --hero-foreground: #ffffff;
   --hero-muted: #c9d6ff;
   --hero-track: #3a57b0;
+  /* Oceano do onboarding: o fundo é o mesmo em todos os temas. */
+  --ocean-ink: #0e2a86;
+  --ocean-muted: #cfe3ff;
   /* Corpo do atum dentro do app; a onda usa --accent. */
   --mark: #1f3e9c;
   /* Glicemia abaixo da meta: laranja em todos os temas, nunca vermelho. */
@@ -515,6 +520,23 @@ textarea::placeholder {
   }
 }
 
+/* Chegada à home depois do onboarding: cada cartão sobe com um pequeno atraso. */
+.arrive > * {
+  animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.arrive > *:nth-child(2) {
+  animation-delay: 80ms;
+}
+.arrive > *:nth-child(3) {
+  animation-delay: 160ms;
+}
+.arrive > *:nth-child(4) {
+  animation-delay: 240ms;
+}
+.arrive > *:nth-child(n + 5) {
+  animation-delay: 320ms;
+}
+
 .animate-sheet {
   animation: sheet 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -569,32 +591,5 @@ textarea::placeholder {
   }
   to {
     transform: scale(1);
-  }
-}
-
-/* "Subir à superfície" (fim do onboarding): o oceano sobe e revela a home. */
-.animate-surface {
-  animation: surface-rise 0.9s cubic-bezier(0.6, 0, 0.3, 1) 0.15s both;
-}
-
-@keyframes surface-rise {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-100%);
-  }
-}
-
-/* Com "reduzir movimento", nada se desloca: o oceano só some. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-surface {
-    animation-name: surface-fade;
-  }
-}
-
-@keyframes surface-fade {
-  to {
-    opacity: 0;
   }
 }

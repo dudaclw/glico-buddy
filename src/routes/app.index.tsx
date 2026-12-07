@@ -14,13 +14,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CozyCard } from "@/components/cozy";
-import { CreateAccountCard, LocalOnlyNotice } from "@/components/AccountNotice";
-import {
-  daysWithRecords,
-  ExampleWeekCard,
-  FIRST_WEEK_DAYS,
-  FirstSteps,
-} from "@/components/FirstWeek";
+import { FirstRun } from "@/components/FirstRun";
 import { HealthPrompt } from "@/components/HealthPrompt";
 import { NiveloMark } from "@/components/NiveloMark";
 import {
@@ -37,6 +31,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useRewards } from "@/hooks/useRewards";
 import { useStreak } from "@/hooks/useStreak";
 import { cn } from "@/lib/utils";
+import { consumeJustOnboarded } from "@/services/milestones";
 import {
   dayCompleteMessage,
   homeTitle,
@@ -129,6 +124,9 @@ function Dashboard() {
   const { streak, claimRewards } = useStreak(measurements);
   const [greeting, setGreeting] = useState<string | null>(null);
   const [streakMessage, setStreakMessage] = useState("");
+  // Chegando do onboarding: os cartões sobem um de cada vez (uma vez só).
+  const [arriving, setArriving] = useState(false);
+  useEffect(() => setArriving(consumeJustOnboarded()), []);
 
   useEffect(() => {
     const update = () => setGreeting(getGreeting());
@@ -164,7 +162,7 @@ function Dashboard() {
   );
 
   return (
-    <div className="space-y-4 pb-2">
+    <div className={cn("space-y-4 pb-2", arriving && "arrive")}>
       {subject ? (
         <header className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
@@ -213,13 +211,7 @@ function Dashboard() {
         {subject ? `Registrar glicemia ${ofSubject(subject)}` : "Registrar glicemia"}
       </Link>
 
-      {daysWithRecords(measurements) < FIRST_WEEK_DAYS && <ExampleWeekCard />}
-
-      <FirstSteps measurements={measurements} plantedSeed={farm.plants.length > 0} />
-
-      <CreateAccountCard />
-
-      <LocalOnlyNotice />
+      <FirstRun measurements={measurements} />
 
       <TodayCard measurements={measurements} showNext={profile.reminders} subject={subject} />
 

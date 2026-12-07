@@ -2,7 +2,6 @@ import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tansta
 import { useEffect } from "react";
 import { Sprout } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
-import { SurfaceTransition } from "@/components/SurfaceTransition";
 import { PixelMascot } from "@/components/cozy";
 import { useProfile } from "@/hooks/useProfile";
 import { authEnabled, useAuth } from "@/lib/auth";
@@ -23,9 +22,9 @@ function AppLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  // A conta é opcional: sem sessão, o app usa só os dados do aparelho.
-  // Com conta, só decide depois de baixar o perfil; num aparelho novo o perfil local
-  // ainda está vazio e mandaria quem já fez a entrada para ela de novo.
+  // Sem conta o app funciona no aparelho (primeiro valor antes do cadastro); a conta é pedida
+  // depois, para guardar na nuvem. Com conta, só decide depois de baixar o perfil dela: num
+  // aparelho novo o perfil local ainda está vazio e mandaria quem já fez a entrada para ela de novo.
   const profileReady = !authEnabled || (!loading && (!user || hasPulledFor(user.id)));
   // Criança de até 12 anos sem o consentimento parental desta versão (LGPD art. 14).
   const needsParentalConsent =
@@ -68,7 +67,6 @@ function AppLayout() {
         <Outlet />
       </main>
       <BottomNav />
-      <SurfaceTransition />
     </div>
   );
 }

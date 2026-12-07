@@ -373,11 +373,12 @@ async function pull(userId: string, mergeLocal: boolean) {
 
   let measurements = remoteMeasurements;
   let careProfiles = remoteCare;
-  let localAtpToAdd = 0;
   let localActiveId = localCare.activeId;
+  let localAtpToAdd = 0;
   if (mergeLocal) {
     // Entrar numa conta neste aparelho: junta o que foi feito sem conta com a nuvem, sem
-    // apagar nem duplicar (mergeOnSignIn, testado em scripts/check-merge.ts).
+    // apagar nem duplicar. Perfis com o mesmo nome viram um só (mergeOnSignIn, testado em
+    // scripts/check-merge.ts).
     const merged = mergeOnSignIn({
       remoteMeasurements,
       localMeasurements: getMeasurements(),

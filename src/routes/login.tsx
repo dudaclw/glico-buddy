@@ -2,16 +2,14 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useEffect, useState, type FormEvent } from "react";
 import { CozyCard } from "@/components/cozy";
 import { NiveloLogo } from "@/components/NiveloMark";
-import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
+import { supabase } from "@/integrations/supabase/client";
 import { authEnabled, useAuth } from "@/lib/auth";
 
-type Search = { modo?: "criar" };
-
 export const Route = createFileRoute("/login")({
-  // ?modo=criar abre direto no cadastro (cartões "Criar conta" do app).
+  // Quem já usa o app sem conta chega aqui para criar uma; "?entrar=1" abre no "entrar".
   validateSearch: (search: Record<string, unknown>): Search =>
-    search.modo === "criar" ? { modo: "criar" } : {},
+    search.entrar === 1 || search.entrar === "1" ? { entrar: 1 } : {},
   beforeLoad: () => {
     if (!authEnabled) throw redirect({ to: "/app" });
   },
@@ -19,6 +17,7 @@ export const Route = createFileRoute("/login")({
 });
 
 type Mode = "signin" | "signup";
+type Search = { entrar?: 1 };
 
 function translateError(message: string) {
   if (/invalid login credentials/i.test(message)) return "E-mail ou senha incorretos.";
@@ -35,12 +34,15 @@ function translateError(message: string) {
 
 function Login() {
   const { user, loading } = useAuth();
-  const { modo } = Route.useSearch();
+  const { entrar } = Route.useSearch();
   const { profile } = useProfile();
-  // O consentimento dado no onboarding vale para a conta: não pede de novo.
-  const [consentGiven, setConsentGiven] = useState(false);
-  useEffect(() => setConsentGiven(Boolean(profile.consentAt)), [profile.consentAt]);
-  const [mode, setMode] = useState<Mode>(modo === "criar" ? "signup" : "signin");
+  // O perfil vem do aparelho: só existe no cliente (no SSR ainda não), então espera montar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // O consentimento já foi dado no onboarding, antes do primeiro registro: não pede de novo.
+  const consentGiven = mounted && Boolean(profile.consentAt);
+  const usingLocally = mounted && Boolean(profile.onboardedAt);
+  const [mode, setMode] = useState<Mode>(entrar ? "signin" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
@@ -58,7 +60,7 @@ function Login() {
     event.preventDefault();
     setError("");
     setInfo("");
-    if (mode === "signup" && !consent && !consentGiven) {
+    if (mode === "signup" && !consentGiven && !consent) {
       setError("Para criar a conta, aceite o tratamento dos seus dados de saúde.");
       return;
     }
@@ -95,7 +97,9 @@ function Login() {
               {mode === "signin" ? "Bem-vinda(o) de volta" : "Criar sua conta"}
             </h1>
             <p className="mt-1 text-sm font-bold text-muted-foreground">
-              A vida não para. Seu cuidado também não.
+              {mode === "signup" && usingLocally
+                ? "Seus registros deste celular vão junto para a conta."
+                : "A vida não para. Seu cuidado também não."}
             </p>
           </div>
         </header>
@@ -125,13 +129,6 @@ function Login() {
                 className="cozy-input"
               />
             </label>
-
-            {mode === "signup" && consentGiven && (
-              <p className="rounded-xl bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground">
-                Você já autorizou o uso dos dados de saúde no início. Os registros deste celular vão
-                para a sua conta.
-              </p>
-            )}
 
             {mode === "signup" && !consentGiven && (
               <label className="flex items-start gap-2 text-xs font-bold text-muted-foreground">
@@ -173,13 +170,14 @@ function Login() {
         >
           {mode === "signin" ? "Ainda não tenho conta" : "Já tenho conta"}
         </button>
-
-        <Link
-          to="/app"
-          className="flex min-h-11 items-center justify-center text-sm font-bold text-muted-foreground"
-        >
-          Continuar sem conta
-        </Link>
+        {usingLocally && (
+          <Link
+            to="/app"
+            className="flex min-h-11 items-center justify-center text-sm font-bold text-muted-foreground"
+          >
+            Continuar sem conta, só neste celular
+          </Link>
+        )}
       </main>
     </div>
   );
